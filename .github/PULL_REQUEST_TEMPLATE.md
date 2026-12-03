@@ -2,8 +2,7 @@
 <!-- What does this PR change? -->
 
 ## Why
-<!-- Why is this change needed? -->
-Closes #
+<!-- Link the task or issue if there is one, e.g. Closes #12 -->
 
 ## How to test
 1.
@@ -11,8 +10,5 @@ Closes #
 
 ## Checklist
 - [ ] Builds and tests pass locally
-- [ ] CI is green (do not merge red)
-- [ ] No secrets or credentials are committed
-- [ ] Docs or README updated if behavior changed
-- [ ] Database migrations are included and reversible, if applicable
-- [ ] At least one person other than the author approved this change
+- [ ] No secrets or credentials committed
+- [ ] Migrations included, if the model changed

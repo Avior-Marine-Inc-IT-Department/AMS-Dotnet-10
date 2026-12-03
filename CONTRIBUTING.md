@@ -1,213 +1,214 @@
 # Contributing
-
-This guide describes the contribution process for AviorCrewMgt. Read [README.md](README.md) for setup, database access, and build commands.
-
+This guide explains how to work on AviorCrewMgt as a team. For setup and database details, read [README.md](README.md).
 ## Rules
+GitHub Free cannot enforce these rules for this private organization. The team relies on everyone following this agreement.
 
-1. Do not commit directly to `main`. Make changes on a branch and submit a pull request.
-2. Start work from a GitHub issue. Create or select the issue before creating the branch.
-3. Keep each branch and pull request focused on one issue.
-4. Request review from another project contributor. Do not approve or merge your own pull request.
-5. Do not merge while required checks are failing or still running.
-6. Never commit passwords, connection strings, keys, tokens, certificates, production records, or user-secrets files.
-7. Do not force push or rewrite shared branch history.
-8. Build and run tests locally before opening a pull request. Current GitHub Actions do not build or test the .NET solution.
-
-## Change process
-
-### 1. Create or select an issue
-
-Open the repository’s Issues page and select an existing task or file an issue using the bug or feature form. Note its number; use it in the branch name and pull request.
-
-### 2. Update `main` and create a branch
-
-Run these commands from the repository root:
-
-~~~powershell
-git switch main
-git pull
-git switch -c docs/123-update-project-guides
-~~~
-
-Replace `123` and the branch description with the issue number and a short, lowercase description. Use `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, or `ci` as the branch prefix to match the work type.
-
-In Visual Studio, switch to `main`, pull, then use **Git > New Branch**. Base the branch on `main` and check out the new branch.
-
-Confirm the current branch before editing with:
-
-~~~powershell
-git branch --show-current
-~~~
-
-### 3. Make and review the changes
-
-- Keep the change focused on its issue.
-- Follow `.editorconfig` and the existing project boundaries.
-- Put SQL access in `AviorCrewMgt.Infrastructure`, application and authorization policies in `AviorCrewMgt.Application`, and HTTP or Razor behavior in `AviorCrewMgt.Web`.
-- Add or update automated tests when behavior changes.
-- Do not commit generated files such as `bin`, `obj`, `.vs`, or personal IDE settings.
-- Read the full diff and check for secrets before committing.
-
-### 4. Build and test
-
-Run from the repository root:
-
-~~~powershell
-dotnet build AviorCrewMgt.slnx
-dotnet test AviorCrewMgt.slnx
-~~~
-
-Also run the application and manually verify user-visible behavior when the change affects the interface or request flow. Do not claim that GitHub CI passed a build: no .NET build-and-test workflow is currently configured.
-
-### 5. Commit
-
-Use a conventional commit title:
-
-~~~text
-type(scope): imperative summary
-~~~
-
-Allowed types are `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, and `ci`. Use a lowercase scope such as `access`, `crew`, `auth`, `db`, or `readme`. Keep the summary concise, in imperative mood, and without a trailing period.
-
-Examples:
-
-~~~text
-docs(readme): document local setup
-fix(crew): handle missing vessel assignment
-test(access): cover principal scope
-~~~
-
-When the reason is not clear, add a short body explaining why the change is needed. Link the issue in the pull request description.
-
-Before committing:
-
-~~~powershell
-git status
-git diff
-git diff --check
-~~~
-
-Stage only the intended files, then commit:
-
-~~~powershell
-git add README.md CONTRIBUTING.md
-git commit -m "docs(readme): update project guides"
-~~~
-
-For Visual Studio, inspect **Git Changes**, stage only the files for the issue, enter the commit title, and select **Commit Staged**.
-
-### 6. Push the branch
-
-~~~powershell
-git push -u origin HEAD
-~~~
-
-In Visual Studio, use **Git Changes > Push**. Do not push directly to `main`.
-
-### 7. Open a pull request
-
-Open a pull request from the pushed branch to `main`. Use the repository pull request template.
-
-- Use a title such as `docs(readme): update project guides`.
-- Describe what changed and why.
-- Include `Closes #123` or `Refs #123` with the issue number in the pull request body.
-- Describe how the change was verified.
-- Request review from another contributor.
-- Tick checklist items only when they are true.
-
-The title and issue reference are checked by `pr-checks.yml`. `review-gate.yml` checks for approval on the current revision. A new commit after approval requires a new approval. These checks do not build or test the application.
-
-### 8. Respond to review and merge
-
-Address review feedback on the same branch, commit the updates, and push again. Re-request review after pushing. A designated reviewer merges an approved pull request after all checks pass, using the repository’s configured merge method.
-
-After the pull request is merged:
-
-~~~powershell
-git switch main
-git pull
-git branch -d docs/123-update-project-guides
-~~~
-
-Use your actual branch name in place of the example.
-
-## Database changes
-
-This application uses direct SQL access through `Microsoft.Data.SqlClient`; it does not use Entity Framework Core migrations. Do not add `dotnet ef` commands or claim a model migration is required.
-
-- Preserve the legacy AMS database schema unless the change has explicit approval.
-- Track application-owned schema changes as SQL scripts under `AviorCrewMgt.Infrastructure`.
-- Include schema scripts and explain their application order in the pull request.
-- Test scripts against an isolated database copy when available.
-- Never apply unreviewed changes to a shared test or production database.
-- Coordinate shared or production database changes through the approved internal release process.
-
-## Security and configuration
-
-- Store development connection strings in .NET user secrets as described in the README.
-- Never place credentials in `appsettings*.json`, source code, logs, screenshots, issue reports, or pull request text.
-- Do not commit local database files or personal configuration.
-- If a credential reaches Git history, treat it as exposed: notify the project owner and rotate it. Removing it in a later commit does not remove it from history.
-
-## GitHub checks
-
-| Check | What it checks |
+1. Never push directly to main. Branch from main and open a pull request.
+2. The lead (@<lead-username>) reviews and approves every pull request and is the only person who merges, using Squash and merge.
+3. Do not merge while a check is red or running, or without approval.
+4. Build the solution and run all tests locally before opening a pull request. There is no automatic build-and-test check yet.
+5. Never commit secrets. Store development credentials in .NET user secrets.
+## Making a change
+### 1. Start from the latest main
+| Terminal | Visual Studio 2026 |
 | --- | --- |
-| Pull request title | Title follows `type(scope): description`. |
-| Issue reference | Pull request description refers to an issue number. |
-| Review gate | A non-author approved the current pull request commit. |
-| Secret scan | Gitleaks scans pull request and `main` history for secrets. |
-| Main guard | Reports a push to `main` that did not come from a merged pull request, after the push has landed. |
+| git switch main, then git pull | Select main in the status bar, then Git > Pull |
+### 2. Create a branch
+Branch from the updated main. An issue number in the branch name is optional.
 
-The `main-guard` is an alert, not a prevention mechanism. Repository rules and team practice must prevent direct pushes. Green GitHub checks do not replace local build, test, or manual verification.
+| Terminal | Visual Studio 2026 |
+| --- | --- |
+| git switch -c feature/crew-scope | Select New Branch, base it on main, name it, and check out the branch |
 
-## Recovering from common mistakes
+Check the current branch before editing: run git branch --show-current, or read the branch name in Visual Studio’s status bar.
+### 3. Make focused changes and commit often
+Keep changes small and focused. Follow the existing style, add or update tests when behavior changes, and do not commit generated files such as bin, obj, .vs, or personal IDE settings.
 
-### Changes are on the wrong branch and are not committed
+| Terminal | Visual Studio 2026 |
+| --- | --- |
+| Review git status and git diff | Review Git Changes |
+| git add FILE, then git commit -m "type(scope): summary" | Stage intended files, enter the message, select Commit Staged |
 
+Read the changed-file list before committing. Do not stage unrelated changes or credentials.
+### 4. Keep the branch updated with main
+| Terminal | Visual Studio 2026 |
+| --- | --- |
+| git fetch origin, then git merge origin/main | Git > Fetch, then merge origin/main into your branch in Git Repository |
+
+Resolve conflicts before continuing. See [Merge conflicts](#merge-conflicts).
+### 5. Complete the pre-PR checklist
+- [ ] dotnet build AviorCrewMgt.slnx succeeds.
+- [ ] dotnet test AviorCrewMgt.slnx passes.
+- [ ] dotnet format AviorCrewMgt.slnx --verify-no-changes reports no changes.
+- [ ] For an EF-backed data project, include its migration and confirm dotnet ef migrations has-pending-model-changes reports no pending changes. This repository uses SQL scripts instead; include and review a SQL script when application-owned schema changes.
+- [ ] Read the full diff and confirm there are no secrets.
+- [ ] Run the application and manually check user-visible changes.
+- [ ] Update documentation when setup or behavior changes.
+### 6. Push the branch
+| Terminal | Visual Studio 2026 |
+| --- | --- |
+| git push -u origin HEAD | Select Push in Git Changes |
+### 7. Open a pull request
+Open a pull request from your branch to main. Use the repository template and request the lead as reviewer. Describe what changed, why, and how you tested it. Link the ClickUp task or a GitHub issue if one exists; Closes #number is optional.
+### 8. Respond to review comments
+Respond to every comment. Make changes on the same branch, commit, push, and request review again. By agreement, the lead reviews the updated version after each new commit.
+### 9. The lead squash merges
+After approval and green checks, the lead selects Squash and merge.
+### 10. Clean up the local branch
+After the pull request is merged, update main and delete your branch.
+
+| Terminal | Visual Studio 2026 |
+| --- | --- |
+| git switch main, git pull, then git branch -d feature/crew-scope | Switch to main, pull, then delete the branch in Git Repository |
+## Commit messages and pull request titles
+Use this team convention:
+
+~~~text
+type(scope): summary
+~~~
+
+| Type | Use for |
+| --- | --- |
+| feat | New feature or behavior |
+| fix | Bug fix |
+| refactor | Behavior-preserving code change |
+| test | Adding or changing tests |
+| docs | Documentation only |
+| chore | Maintenance, dependencies, or tooling |
+| ci | Workflow and build automation changes |
+
+Use lowercase type and scope. Write the summary in the imperative mood, keep it concise, and omit the final period.
+
+Good examples:
+
+~~~text
+docs(readme): explain local setup
+feat(access): grant principal-scoped crew access
+~~~
+
+Bad examples:
+
+~~~text
+fixed stuff
+WIP
+update
+~~~
+
+The pull request title becomes the commit message on main. The lead corrects it at merge time if needed. This is a team convention, not an automated check.
+## Branch names
+Use type/short-name. The issue number is optional.
+
+| Prefix | Use for | Example |
+| --- | --- | --- |
+| feature/ | New functionality | feature/crew-scope or feature/42-crew-scope |
+| fix/ | Bug fixes | fix/null-assignment |
+| chore/ | Maintenance or configuration | chore/update-packages |
+| docs/ | Documentation | docs/readme-setup |
+| test/ | Tests | test/crew-access |
+
+Delete a branch after merge. Do not reuse a branch for unrelated work.
+## Pull requests
+Keep each pull request focused on one purpose and aim for about 400 changed lines or fewer. Split larger work when possible. Do not combine unrelated behavior, formatting, or refactoring.
+
+Example matching the repository template:
+
+~~~markdown
+## What
+Document local setup and contribution steps.
+## Why
+Clarify the process for the development team.
+## How to test
+1. Check internal Markdown links.
+2. Run git diff --check.
+## Checklist
+- [x] Builds and tests pass locally
+- [x] No secrets or credentials committed
+- [x] Migrations included, if the model changed
+~~~
+
+Tick only true statements. Use a draft pull request when requesting early feedback before the work is ready for review.
+## Code review
+Authors review their own diff first and respond to every comment.
+
+Reviewers check:
+
+- [ ] The change matches the task.
+- [ ] Edge cases and null values are handled.
+- [ ] Tests cover changed behavior.
+- [ ] Authorization, validation, SQL, and secret handling are safe.
+- [ ] Database changes are safe and reversible.
+- [ ] The pull request title is clear.
+- [ ] All checks are green.
+## Database migrations in a PR
+The legacy AMS schema is maintained outside this project. Do not change it without approval. The application uses Microsoft.Data.SqlClient and tracks application-owned schema changes as SQL scripts.
+
+- Include the SQL script with code that depends on its schema change.
+- State the script’s purpose and application order in the pull request.
+- Test against an isolated database copy when possible.
+- Do not apply unreviewed changes to shared test or production databases.
+- If an EF-backed data project is introduced, include its migration and check for pending model changes.
+
+See [Database and migrations](README.md#5-database-and-migrations) and [Migration rules](README.md#migration-rules).
+## Secrets
+- Store development connection strings in .NET user secrets; see [README.md](README.md#4-configuration-and-secrets).
+- Never commit passwords, connection strings, keys, tokens, certificates, production records, or secrets files.
+- Keep secrets out of code, logs, screenshots, ClickUp, GitHub issues, pull requests, and chat.
+- A secret in Git history remains exposed even after it is deleted.
+### I committed a secret
+1. Stop. Do not push if the commit is still local.
+2. Tell the lead immediately.
+3. Rotate the credential at its source first; treat it as compromised.
+4. The lead decides whether history cleanup is needed.
+5. Update your local user secret with the rotated value.
+## When something goes wrong
+### A commit was created on main locally and was not pushed
+Do not push it. Preserve it on a branch and tell the lead so local main can be restored safely.
+
+~~~powershell
+git switch -c feature/crew-scope
+~~~
+### Files were edited on the wrong branch and are uncommitted
 ~~~powershell
 git stash -u
-git switch docs/123-update-project-guides
+git switch feature/crew-scope
 git stash pop
 ~~~
 
-Use the actual target branch name. Resolve any conflicts and review the result before committing.
+Review the restored files and resolve conflicts before committing.
+### Merge conflicts
+**Terminal**
 
-### A commit was created on `main` but has not been pushed
+1. Run git fetch origin, then merge origin/main into your branch.
+2. Resolve the conflict markers in each file.
+3. Stage the resolved files, commit, build, test, and push.
 
-Do not push it. Preserve the commit by creating a branch at the current commit:
+**Visual Studio 2026**
 
-~~~powershell
-git switch -c docs/123-update-project-guides
-~~~
+1. Fetch and merge origin/main into your branch in Git Repository.
+2. Open each conflict in Merge Editor and choose the correct result.
+3. Select Accept Merge, then commit, build, test, and push.
+### Push rejected as non-fast-forward
+Fetch and merge remote changes, resolve conflicts, then push. Never force push.
 
-Then stop and ask the project owner to restore the local `main` branch safely. Do not reset or discard files until all uncommitted changes and commits are accounted for.
-
-### A commit was pushed to `main` by mistake
-
-Do not force push or rewrite history. Notify the project owner and follow up with a corrective pull request. The main guard workflow may open a policy issue.
-
-### A push is rejected as non-fast-forward
-
-Fetch the remote branch, review the incoming changes, merge them, resolve conflicts, then push. Do not force push.
-
-### A secret was committed
-
-Treat it as exposed. Notify the project owner and rotate the credential at its source. Deleting the value in a later commit does not remove it from history.
-
+If you pushed to main by mistake, tell the lead immediately and do not force push.
 ## Quick reference
-
 ~~~powershell
 git switch main
 git pull
-git switch docs/123-update-project-guides
+git switch -c feature/crew-scope
 git status
 git diff
 dotnet build AviorCrewMgt.slnx
 dotnet test AviorCrewMgt.slnx
-git add README.md CONTRIBUTING.md
-git commit -m "docs(readme): update project guides"
+git add FILE
+git commit -m "type(scope): summary"
 git push -u origin HEAD
 ~~~
 
-Use the issue number and branch name associated with the work. Do not commit directly to `main`.
+| Do | Do not |
+| --- | --- |
+| Branch from the latest main | Commit or push directly to main |
+| Keep changes focused | Mix unrelated work |
+| Link a task when one exists | Require a GitHub issue |
+| Wait for approval and green checks | Merge red or unapproved changes |
+| Use user secrets for credentials | Commit secrets or force push |

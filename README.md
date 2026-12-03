@@ -1,20 +1,29 @@
 # AviorCrewMgt
 
-AviorCrewMgt is the .NET 10 MVC and Razor migration of the internal Avior Marine crewing application. It uses the existing AMS SQL Server database for legacy identity and crew data, and is being rebuilt incrementally.
+AviorCrewMgt is the .NET 10 MVC and Razor migration of Avior Marine’s internal crewing application. It uses the existing AMS SQL Server database for legacy identity and crew data.
 
-This repository is private. Do not share source code, screenshots, credentials, or company data outside the organization.
+This is a private internal application. Do not share source code, credentials, screenshots, or company data outside the organization.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before making a change.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the project.
 
-## Quick start
+## Contents
 
-The application requires access to an approved development or test copy of the AMS SQL Server database. It does not create the legacy database schema.
+1. [Quick start](#1-quick-start)
+2. [Prerequisites](#2-prerequisites)
+3. [Get the code](#3-get-the-code)
+4. [Configuration and secrets](#4-configuration-and-secrets)
+5. [Database and migrations](#5-database-and-migrations)
+6. [Run the application](#6-run-the-application)
+7. [Build, test, and format](#7-build-test-and-format)
+8. [Git and GitHub in Visual Studio 2026](#8-git-and-github-in-visual-studio-2026)
+9. [Repository layout](#9-repository-layout)
+10. [GitHub configuration](#10-github-configuration)
+11. [Troubleshooting](#11-troubleshooting)
+12. [Getting help](#12-getting-help)
 
-1. Install the prerequisites below.
-2. Clone this repository and open `AviorCrewMgt.slnx`.
-3. Store the approved SQL connection string in .NET user secrets.
-4. Build and run the web project.
-5. Run the automated tests.
+## 1. Quick start
+
+You need the .NET 10 SDK, Git, organization repository access, and an approved development or test SQL Server connection.
 
 ~~~powershell
 git clone https://github.com/Avior-Marine-Inc-IT-Department/AMS-Dotnet-10.git
@@ -26,131 +35,172 @@ dotnet test AviorCrewMgt.slnx
 dotnet run --project AviorCrewMgt.Web --launch-profile https
 ~~~
 
-The `https` profile uses `https://localhost:7022` and `http://localhost:5235`. Visual Studio can run the same project with the `https` launch profile.
+The HTTPS launch profile uses https://localhost:7022 and http://localhost:5235.
 
-## Prerequisites
+## 2. Prerequisites
 
-- Visual Studio with the ASP.NET and web development workload, or another editor.
-- .NET 10 SDK.
-- Git for Windows.
-- Access to the approved development or test SQL Server database.
-- Membership in the Avior Marine GitHub organization with two-factor authentication enabled.
-- Optional: GitHub CLI for creating and reviewing pull requests from the terminal.
+| Tool | Why it is needed | How to check |
+| --- | --- | --- |
+| Visual Studio 2026 with ASP.NET and web development workload | IDE, debugger, and test runner | Check the Visual Studio Installer workloads |
+| .NET 10 SDK | Builds and runs the application | dotnet --list-sdks lists a 10.x SDK |
+| Git for Windows | Source control and Git Credential Manager | git --version |
+| Approved development/test SQL Server access | Application data | Confirm access with the database owner |
+| GitHub organization access with two-factor authentication | Clone and push access | Open the repository on GitHub |
+| GitHub CLI (optional) | Create and inspect pull requests from a terminal | gh --version |
 
-Check the .NET SDK with `dotnet --list-sdks`. A `10.x` SDK must be listed.
+Set your Git author details once. The email should match an address on your GitHub account.
 
-## Configuration and secrets
+~~~powershell
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+~~~
 
-The web project reads its database connection from the configuration key `ConnectionStrings:DefaultConnection`. Its user secrets identifier is `AviorCrewMgt-Web-Local`.
+Sign in to GitHub in Visual Studio through **File > Account Settings**. Git Credential Manager opens a browser sign-in when the command line needs credentials.
 
-Set the connection string from PowerShell without putting it in a command history:
+## 3. Get the code
+
+**Command line**
+
+~~~powershell
+git clone https://github.com/Avior-Marine-Inc-IT-Department/AMS-Dotnet-10.git
+Set-Location AMS-Dotnet-10
+~~~
+
+**Visual Studio 2026**
+
+1. Select **Git > Clone Repository**.
+2. Paste the repository URL or choose it from the GitHub list.
+3. Choose a local folder and select **Clone**.
+4. Open **AviorCrewMgt.slnx** through **File > Open > Project/Solution**.
+
+## 4. Configuration and secrets
+
+The web project reads its SQL Server connection from **ConnectionStrings:DefaultConnection**. Its user secrets identifier is **AviorCrewMgt-Web-Local**. Set your approved development/test connection string in user secrets:
 
 ~~~powershell
 $connectionString = Read-Host "Enter the approved development SQL Server connection string"
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" $connectionString --project AviorCrewMgt.Web
-~~~
-
-Inspect or remove the local value with:
-
-~~~powershell
 dotnet user-secrets list --project AviorCrewMgt.Web
-dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project AviorCrewMgt.Web
 ~~~
 
-.NET user secrets are stored in your Windows profile, outside the repository. They are not encrypted and are only a development convenience. Never commit connection strings, passwords, tokens, certificates, production records, or user-secrets files. Production configuration must be provided by the deployment environment.
+In Visual Studio, right-click **AviorCrewMgt.Web** in Solution Explorer and select **Manage User Secrets**.
 
-The repository does not contain an approved database connection string. Request development database access through the project’s established internal process. Do not paste connection details into issues, pull requests, source files, or chat.
+User secrets are stored in your Windows profile and are not encrypted. They keep values out of Git; they are not a secure vault. Never commit connection strings, passwords, tokens, certificates, production records, or secrets files. Production settings come from the deployment environment.
 
-## Database approach
+## 5. Database and migrations
 
-The application currently accesses SQL Server through `Microsoft.Data.SqlClient`; it does not use Entity Framework Core, a `DbContext`, or EF migrations. The legacy AMS schema is maintained outside this project, and this application must not alter it without explicit approval.
+The application currently uses Microsoft.Data.SqlClient directly. It does not have an Entity Framework Core DbContext or EF migration project. The legacy AMS schema is maintained outside this repository and must not be changed without approval.
 
-Application-owned schema changes are tracked as SQL scripts. For example, `AviorCrewMgt.Infrastructure/Administration/CreateGroupPrincipalScope.sql` documents the access-scope schema added for the new application. Review a script and test it against an isolated database copy before applying it. Do not run schema changes against the shared test or production database without approval.
+Application-owned schema changes are tracked as SQL scripts under **AviorCrewMgt.Infrastructure**. The current access-scope schema script is **AviorCrewMgt.Infrastructure/Administration/CreateGroupPrincipalScope.sql**.
 
-When a change needs database objects:
+### Migration rules
 
-1. Add or update the SQL script in the appropriate Infrastructure folder.
-2. Include the script and its purpose in the pull request.
-3. Confirm that the script preserves the legacy AMS schema and existing data.
-4. Test against an isolated database copy, or obtain approval before using a shared test database.
-5. Arrange production deployment through the application’s approved release process.
+1. Preserve the legacy AMS schema and its existing data.
+2. Add or update a SQL script for application-owned schema changes and explain its purpose in the pull request.
+3. Test scripts against an isolated database copy. Get approval before applying changes to a shared test or production database.
+4. Never use EF migration commands against this solution; no EF migration project is configured.
 
-Do not use `dotnet ef` or Package Manager Console migration commands in this repository.
+Database commands and support can differ when an EF-backed project is added later. Until then, use the checked-in SQL scripts and the project’s approved database release process.
 
-## Run, build, and test
+## 6. Run the application
 
-Run these commands from the repository root:
+Run commands from the repository root.
+
+| Task | Command line | Visual Studio 2026 |
+| --- | --- | --- |
+| Restore packages | dotnet restore AviorCrewMgt.slnx | Restore automatically on open or select **Build > Restore NuGet Packages** |
+| Run | dotnet run --project AviorCrewMgt.Web --launch-profile https | Set AviorCrewMgt.Web as startup project, select https, press **Ctrl+F5** |
+| Debug | dotnet run, then attach debugger | Press **F5** |
+| Stop | **Ctrl+C** | **Shift+F5** |
+
+The launch URLs are configured in **AviorCrewMgt.Web/Properties/launchSettings.json**. To reload the app after file changes, use:
 
 ~~~powershell
-dotnet restore AviorCrewMgt.slnx
-dotnet build AviorCrewMgt.slnx
-dotnet test AviorCrewMgt.slnx
-dotnet run --project AviorCrewMgt.Web --launch-profile https
 dotnet watch --project AviorCrewMgt.Web --launch-profile https
 ~~~
 
-To run one test by name:
+## 7. Build, test, and format
 
-~~~powershell
-dotnet test AviorCrewMgt.slnx --filter "FullyQualifiedName~ActiveCrewAccessTests"
-~~~
+Run these commands from the repository root before opening a pull request.
 
-Tests are in `tests/AviorCrewMgt.Tests` and use xUnit. Current automated tests cover authorization and crew access policies. They do not require a live database unless a test explicitly says otherwise.
+| Task | Command line | Visual Studio 2026 |
+| --- | --- | --- |
+| Build the solution | dotnet build AviorCrewMgt.slnx | **Build > Build Solution** or **Ctrl+Shift+B** |
+| Run all tests | dotnet test AviorCrewMgt.slnx | **Test > Test Explorer > Run All Tests** |
+| Run matching tests | dotnet test AviorCrewMgt.slnx --filter "FullyQualifiedName~ActiveCrewAccessTests" | Search in Test Explorer and run the matching tests |
+| Check formatting | dotnet format AviorCrewMgt.slnx --verify-no-changes | Review formatting in the changed files |
+| Apply formatting | dotnet format AviorCrewMgt.slnx | **Edit > Advanced > Format Document** |
 
-Before opening a pull request, build and run the tests locally. GitHub Actions currently checks pull request titles, issue references, approval status, and secrets; it does not restore, build, or test the .NET solution.
+Tests are in **tests/AviorCrewMgt.Tests** and use xUnit. GitHub does not run an automatic .NET build or test check, so a green secret scan does not replace these local checks.
 
-## Solution structure
+## 8. Git and GitHub in Visual Studio 2026
+
+Use either the command line or Visual Studio. Do not make changes directly on **main**.
+
+| Task | Command line | Visual Studio 2026 |
+| --- | --- | --- |
+| Update main | git switch main, then git pull | Choose **main** in the status bar, then **Git > Pull** |
+| Create a branch | git switch -c feature/crew-scope | Select branch in status bar, then **New Branch** |
+| Review changes | git status, then git diff | Open **View > Git Changes** |
+| Commit staged files | git add README.md, then git commit -m "docs(readme): update guide" | Stage intended files, enter a message, select **Commit Staged** |
+| Push a branch | git push -u origin HEAD | Select **Push** in Git Changes |
+| Open a pull request | gh pr create | Use the pull request command in Git Changes or Git menu |
+
+The full team process is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 9. Repository layout
 
 ~~~text
 .github/
-  ISSUE_TEMPLATE/                Bug and feature issue forms
-  workflows/                     Pull request, review, main-branch, and secret checks
-  dependabot.yml                 Weekly GitHub Actions and NuGet update checks
+  PULL_REQUEST_TEMPLATE.md
+  dependabot.yml
+  workflows/secret-scan.yml
 AviorCrewMgt.Application/         Application and authorization policies
-AviorCrewMgt.Infrastructure/      SQL Server access, readers, stores, and SQL scripts
-AviorCrewMgt.Web/                 ASP.NET Core MVC, Razor views, and static files
+AviorCrewMgt.Infrastructure/      SQL Server access, stores, and SQL scripts
+AviorCrewMgt.Web/                 MVC application, Razor views, and static assets
 tests/AviorCrewMgt.Tests/         xUnit tests
+scripts/create-labels.sh          Creates standard GitHub repository labels
 docs/                             Architecture notes and project documentation
 AviorCrewMgt.slnx                 Visual Studio solution
-CONTRIBUTING.md                   Branch, commit, pull request, and review process
 README.md                         Project setup and reference guide
+CONTRIBUTING.md                   Team contribution process
 ~~~
 
-Keep business and authorization rules in the Application layer where practical. Infrastructure owns database access. The Web project handles MVC, Razor, authentication integration, and HTTP-specific behavior. Tests are kept under `tests`.
+## 10. GitHub configuration
 
-## GitHub repository checks
+This private repository uses GitHub Free, where branch protection and rulesets are not available to this organization. The team follows the working agreement in [CONTRIBUTING.md](CONTRIBUTING.md); only secret scanning runs as an automated policy check.
 
-The workflows in `.github/workflows` behave as follows:
+The lead maintains the repository settings for squash merging, automatic deletion of merged branches, and read-only default Actions permissions.
 
-| Workflow | What it does |
+### Files
+
+| File | Purpose |
 | --- | --- |
-| `pr-checks.yml` | Checks the pull request title format and requires an issue reference in the pull request description. |
-| `review-gate.yml` | Reports failure unless there is an approval from someone other than the author on the current pull request commit. Repository settings must require this check for it to block merging. |
-| `main-guard.yml` | After a commit reaches `main`, reports a direct push without a merged pull request and opens a policy issue. It does not prevent the push. |
-| `secret-scan.yml` | Runs Gitleaks on pull requests and pushes to `main`. It detects secrets after they enter the GitHub workflow; rotate any exposed credential. |
+| .github/PULL_REQUEST_TEMPLATE.md | Pre-fills a pull request description with what, why, how to test, and a short checklist. It does not enforce the checklist. |
+| .github/dependabot.yml | Checks GitHub Actions and NuGet dependencies weekly and proposes updates through pull requests. |
+| .github/workflows/secret-scan.yml | Runs Gitleaks on pull requests and pushes to main. A finding fails the workflow. It reports secrets after the fact and does not stop a push. |
+| scripts/create-labels.sh | Creates the standard labels in a repository. After gh auth login, run bash scripts/create-labels.sh ORG/REPO with the repository’s actual owner/name. |
 
-The pull request template, issue forms, and Dependabot configuration are also under `.github`. A green workflow result does not mean the .NET solution built or the tests passed.
+How to read this as a contributor:
 
-## Troubleshooting
+- A red Secret scan means a secret may be in the code. Follow [I committed a secret](CONTRIBUTING.md#i-committed-a-secret).
+- There is no automatic build-and-test check yet. Build the solution and run tests locally before opening a pull request.
+- Review and merge Dependabot pull requests like any other pull request.
+
+## 11. Troubleshooting
 
 | Problem | Check |
 | --- | --- |
-| Startup reports a missing `DefaultConnection` | Set `ConnectionStrings:DefaultConnection` with `dotnet user-secrets` for `AviorCrewMgt.Web`. |
-| SQL login fails or the database cannot be opened | Verify access to the approved development/test server and that the connection string names the correct database. Do not share the connection string when requesting help. |
-| The browser reports an untrusted local certificate | Run `dotnet dev-certs https --trust`, then restart the browser. |
-| The local address is already in use | Stop the other application instance or select an available local port in `AviorCrewMgt.Web/Properties/launchSettings.json`. |
-| `git push` reports a non-fast-forward rejection | Fetch and merge the remote branch. Do not force push. |
-| Push access is denied | Check the GitHub account signed into Visual Studio or Git Credential Manager and confirm organization access. |
-| Many unrelated lines appear changed | Check line endings and `.gitattributes`. Do not commit a formatting-only change unless it is intended. |
+| Missing connection string or null configuration | Set ConnectionStrings:DefaultConnection in user secrets for AviorCrewMgt.Web. |
+| Cannot open database or SQL login fails | Confirm approved server access and verify the database name and credentials locally. Do not share the connection string. |
+| dotnet ef is not recognized | This solution does not use EF migrations. Use the SQL scripts listed in [Migration rules](#migration-rules). |
+| Unable to create a 'DbContext' when running dotnet ef | This solution has no DbContext or EF migration project. Do not run dotnet ef commands against it. |
+| Untrusted local HTTPS certificate | Run dotnet dev-certs https --trust, then restart the browser. |
+| git push rejected as non-fast-forward | Fetch and merge the remote branch, resolve conflicts, then push. Do not force push. |
+| Permission denied or 403 on push | Check the GitHub account signed into Visual Studio or Git Credential Manager and confirm organization access. |
 
-## Git terms
+## 12. Getting help
 
-| Term | Meaning |
-| --- | --- |
-| Branch | A separate line of work used to keep changes isolated until review. |
-| Commit | A saved snapshot of repository changes. |
-| Push | Uploading local commits to GitHub. |
-| Pull request | A proposed change from a branch into `main`, with checks and review. |
-| Issue | A tracked bug, task, or feature request. |
-| Squash merge | Combining a pull request’s changes into one commit on `main`. |
-| Workflow | A GitHub Actions file that defines automated checks or actions. |
+- Bugs and tasks: use ClickUp (a GitHub issue is also fine).
+- Questions about setup or a failed check: contact the project lead.
+- Never post secrets, connection strings, or company data in an issue, pull request, ClickUp, or chat. If a secret was exposed, tell the lead and rotate it.

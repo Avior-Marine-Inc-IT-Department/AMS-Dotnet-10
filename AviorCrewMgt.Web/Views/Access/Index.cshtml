@@ -1,0 +1,105 @@
+@using AviorCrewMgt.Application.Administration
+@model AccessDirectory
+@{
+    ViewData["Title"]="Access administration";
+    var item=Model.Selected;
+    var section=Model.Section;
+    var selected=(int[]?)ViewBag.Selection;
+    var revision=selected is null ? "inherit" : "restricted"+string.Concat(selected.Select(x=>","+x).Order(StringComparer.Ordinal));
+}
+<h1>Access administration</h1>
+@if(TempData["Notice"] is string notice){<div class="alert alert-info" role="status">@notice</div>}
+<nav class="nav nav-tabs mb-4" aria-label="Access directories">
+@foreach(var tab in new[]{"users","roles","groups"}){
+    <a class="nav-link @(tab==section?"active":"")" asp-action="Index" asp-route-section="@tab">@System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(tab)</a>
+}
+</nav>
+<div class="access-grid">
+<aside>
+<label for="directory-filter" class="form-label">Find @(section)</label>
+<input type="search" id="directory-filter" class="form-control mb-2" />
+<nav class="list-group directory-results" aria-label="@(section)">
+@foreach(var entry in Model.Entries){
+<a class="list-group-item list-group-item-action @(entry.Id==item?.Id?"active":"")" asp-route-section="@(section)" asp-route-id="@entry.Id">@entry.Name</a>
+}
+</nav>
+@if(section!="users"){
+<form asp-action="Save" class="mt-4" method="post" data-review="Create this entry in the shared AMS directory?">
+<input type="hidden" name="section" value="@(section)"/><input type="hidden" name="operation" value="@(section=="groups"?"create-group":"create-role")"/>
+<label for="new-name">New @(section=="groups"?"group":"role") name</label>
+<input class="form-control mb-2" id="new-name" name="target" required maxlength="128"/><button class="btn btn-outline-primary">Create</button>
+</form>}
+</aside>
+<section>
+@if(item==null){<h2>Select an entry</h2><p>Choose a name to review memberships and crew access.</p>}
+else {
+<h2>@item.Name</h2>
+@if(section=="users"){
+<a class="btn btn-outline-primary mb-3" asp-action="Preview" asp-route-id="@item.Id">Preview crew list</a>
+}
+@foreach(var block in new[]{("Groups",Model.Groups),("Roles",Model.Roles)}){
+if(block.Item2.Count==0){continue;}
+var relation=section=="users"?(block.Item1=="Groups"?"user-group":"user-role"):"group-role";
+<h3 class="h5 mt-3">@block.Item1</h3>
+<div class="d-flex flex-wrap gap-2 mb-3">
+@foreach(var link in block.Item2.Where(x=>x.Assigned)){
+<form asp-action="Save" method="post" data-review="Remove @link.Name from @item.Name? Group-role changes affect every member.">
+<input type="hidden" name="section" value="@(section)"/><input type="hidden" name="id" value="@item.Id"/>
+<input type="hidden" name="operation" value="@relation"/><input type="hidden" name="target" value="@(section=="roles"?link.Id:item.Id)"/>
+<input type="hidden" name="related" value="@(section=="roles"?item.Id:link.Id)"/>
+<button class="btn btn-outline-secondary btn-sm" title="Remove assignment">@link.Name ×</button>
+</form>
+}
+</div>
+@if(block.Item2.Any(x=>!x.Assigned)){
+<form asp-action="Save" method="post" class="d-flex gap-2 mb-4" data-review="Add the selected assignment for @item.Name? Group-role changes affect every member.">
+<input type="hidden" name="section" value="@(section)"/><input type="hidden" name="id" value="@item.Id"/>
+<input type="hidden" name="operation" value="@relation"/><input type="hidden" name="assign" value="true"/>
+<input type="hidden" name="@(section=="roles"?"related":"target")" value="@item.Id"/>
+<select class="form-select" aria-label="Available @block.Item1" required name="@(section=="roles"?"target":"related")"><option value="">Select from @block.Item1.ToLowerInvariant()</option>
+@foreach(var link in block.Item2.Where(x=>!x.Assigned)){<option value="@link.Id">@link.Name</option>}
+</select><button class="btn btn-primary">Assign</button></form>}
+}
+@if(section=="users"){
+<h3 class="h5">Individual principal access</h3>
+<form asp-action="Principals" method="post" data-review="Replace the individual crew read scope for @item.Name?">
+<input type="hidden" name="id" value="@item.Id"/><input type="hidden" name="revision" value="@revision"/>
+<label for="scope-mode">Crew read scope</label>
+<select id="scope-mode" class="form-select mb-2" name="mode">
+<option value="inherit" selected="@(selected==null)">Use role and group access</option>
+<option value="restricted" selected="@(selected!=null)">Only selected principals</option></select>
+<fieldset id="principal-options"><legend class="h6">Approved principals</legend>
+<p>An empty selection denies crew access. An Operations fleet boundary still applies.</p>
+@foreach(var p in (IReadOnlyList<DirectoryEntry>)ViewBag.Principals){
+<label class="d-block"><input type="checkbox" name="principalIds" value="@p.Id" checked="@(selected?.Contains(int.Parse(p.Id))==true)" /> @p.Name</label>
+}
+</fieldset><button class="btn btn-primary mt-2">Save principal access</button></form>
+}else{
+@if (section == "groups" && ViewBag.GroupScopesAvailable is true)
+{
+    var groupRevision = selected is null ? "inherit" : System.Text.Json.JsonSerializer.Serialize(selected);
+    <h3 class="h5">Group principal access</h3>
+    <form asp-action="GroupPrincipals" method="post" data-review="Replace the approved principals for members of @item.Name who inherit group access?">
+        <input type="hidden" name="id" value="@item.Id" />
+        <input type="hidden" name="revision" value="@groupRevision" />
+        <p>Saving an empty list removes access through this scope. Individual selections take precedence.</p>
+        <fieldset id="principal-options">
+            <legend class="h6">Approved principals</legend>
+            @foreach (var principal in (IReadOnlyList<DirectoryEntry>)ViewBag.Principals)
+            {
+                <label class="d-block"><input type="checkbox" name="principalIds" value="@principal.Id" checked="@(selected?.Contains(int.Parse(principal.Id)) == true)" /> @principal.Name</label>
+            }
+        </fieldset>
+        <button class="btn btn-primary my-2">Save group principal access</button>
+    </form>
+}
+<h3 class="h5">Members (@Model.Members.Count)</h3>
+@foreach(var user in Model.Members){<a class="d-block" asp-route-section="users" asp-route-id="@user.Id">@user.Name</a>}
+}
+}
+</section></div>
+@section Scripts {<script src="~/js/access.js" asp-append-version="true"></script>}
+@section Styles {<style>
+.access-grid{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:2rem}.directory-results,#principal-options{max-height:55vh;overflow:auto}.access-grid section{min-width:0}.access-grid aside{min-width:0}.access-grid h2{overflow-wrap:anywhere}
+@@media(max-width:760px){.access-grid{grid-template-columns:1fr}.directory-results{max-height:12rem}}
+</style>}

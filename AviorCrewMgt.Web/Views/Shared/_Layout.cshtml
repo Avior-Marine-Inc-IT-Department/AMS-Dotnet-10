@@ -1,0 +1,70 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
+@inject AviorCrewMgt.Web.Crewing.CrewScopeResolver ScopeResolver
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    string? CurrentPage(string controller, string action) =>
+        string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), controller, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), action, StringComparison.OrdinalIgnoreCase)
+            ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - AviorCrewMgt</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <div class="sidebar-heading">
+                <a class="app-brand" asp-controller="Home" asp-action="Index">Avior<span>CrewMgt</span></a>
+                <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false"
+                        aria-controls="sidebar-panel" hidden>Menu</button>
+            </div>
+            <div id="sidebar-panel" class="sidebar-panel">
+                <nav aria-label="Main navigation" class="sidebar-nav">
+                    <a asp-controller="Home" asp-action="Index" aria-current="@CurrentPage("Home", "Index")">Home</a>
+                    @if (signedIn)
+                    {
+                        @if (await ScopeResolver.ResolveAsync(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value, Context.RequestAborted) != null)
+                        {
+                        <a asp-controller="Crew" asp-action="Index" aria-current="@CurrentPage("Crew", "Index")">Crew</a>
+                        }
+                        @if ((await Authorization.AuthorizeAsync(User, null, "SuperAdmin")).Succeeded)
+                        {
+                            <a asp-controller="Access" asp-action="Index">Access administration</a>
+                        }
+                    }
+                </nav>
+                <div class="sidebar-account">
+                    <a asp-controller="Home" asp-action="Privacy" aria-current="@CurrentPage("Home", "Privacy")">Privacy</a>
+                    @if (signedIn)
+                    {
+                        <span class="account-name">@User.Identity?.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit">Sign out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" aria-current="@CurrentPage("Account", "Login")">Sign in</a>
+                    }
+                </div>
+            </div>
+        </aside>
+        <main id="main-content" class="app-main" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

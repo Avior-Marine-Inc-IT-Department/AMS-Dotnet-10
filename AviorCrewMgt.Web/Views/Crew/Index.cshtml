@@ -1,0 +1,45 @@
+@model IReadOnlyList<AviorCrewMgt.Web.ViewModels.CrewListItemViewModel>
+
+@{
+    ViewData["Title"] = "Crew";
+}
+
+<h1>Crew</h1>
+@if (ViewData["PreviewUser"] is string account)
+{
+    <p>Access preview for <strong>@account</strong>.</p>
+    @if (ViewData["Denied"] is true) { <p>This account has no crew list access.</p> }
+}
+<p>Records: @Model.Count</p>
+
+@if (Model.Count == 0)
+{
+    <p>No crew records match your access scope.</p>
+}
+else
+{
+    <table class="table">
+        <caption class="visually-hidden">Crew records available to your account</caption>
+        <thead>
+            <tr>
+                <th scope="col">Last name</th>
+                <th scope="col">First name</th>
+                <th scope="col">Middle name</th>
+                <th scope="col">Fleet ID</th>
+                <th scope="col">Employment status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var crew in Model)
+            {
+                <tr>
+                    <td>@crew.LastName</td>
+                    <td>@crew.FirstName</td>
+                    <td>@crew.MiddleName</td>
+                    <td>@crew.FleetId</td>
+                    <td>@crew.EmploymentStatus</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

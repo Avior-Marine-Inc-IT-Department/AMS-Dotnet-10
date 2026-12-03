@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Check conventional title
         env:
-          TITLE: ${{{ github.event.pull_request.title }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|chore|docs|refactor|test|ci)(\([a-z0-9-]+\))?: .+'; then
             echo "::error::Use a title like type(scope): description"
@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Check pull request description
         env:
-          BODY: ${{{ github.event.pull_request.body }}
+          BODY: ${{ github.event.pull_request.body }}
         run: |
           if ! printf '%s' "$BODY" | grep -Eiq '(closes|fixes|resolves|refs) #[0-9]+'; then
             echo "::error::Add an issue reference, for example Closes #123"

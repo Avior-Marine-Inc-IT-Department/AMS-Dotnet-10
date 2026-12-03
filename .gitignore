@@ -59,3 +59,9 @@ nunit-*.xml
 # Visual Studio user and workspace state
 .vs/
 *.csproj.user
+
+# Local environment overrides and secret files
+.env.*
+!.env.example
+**/appsettings.*.local.json
+secrets*.json

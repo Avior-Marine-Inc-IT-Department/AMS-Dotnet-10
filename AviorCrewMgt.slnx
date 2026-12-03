@@ -1,8 +1,13 @@
 <Solution>
-  <Project Path="AviorCrewMgt.Application/AviorCrewMgt.Application.csproj" />
-  <Project Path="AviorCrewMgt.Infrastructure/AviorCrewMgt.Infrastructure.csproj" />
+  <Folder Name="/.github/">
+    <File Path="CONTRIBUTING.MD" />
+  </Folder>
+  <Folder Name="/.github/ISSUE_TEMPLATE/" />
+  <Folder Name="/.github/workflows/" />
   <Folder Name="/tests/">
     <Project Path="tests/AviorCrewMgt.Tests/AviorCrewMgt.Tests.csproj" />
   </Folder>
+  <Project Path="AviorCrewMgt.Application/AviorCrewMgt.Application.csproj" />
+  <Project Path="AviorCrewMgt.Infrastructure/AviorCrewMgt.Infrastructure.csproj" />
   <Project Path="AviorCrewMgt.Web/AviorCrewMgt.Web.csproj" />
 </Solution>

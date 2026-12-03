@@ -1,0 +1,57 @@
+name: Main guard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  detect-direct-push:
+    name: Report commits without merged PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner,
+              repo,
+              commit_sha: sha,
+            });
+            const viaPr = prs.some(pr => pr.merged_at && pr.base.ref === "main");
+            if (viaPr) {
+              core.info("Commit came from a merged PR.");
+              return;
+            }
+            const run = context.serverUrl + "/" + owner + "/" + repo + "/actions/runs/" + context.runId;
+            const labelName = "policy-violation";
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: labelName });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.issues.createLabel({
+                owner, repo, name: labelName, color: "e11d48",
+                description: "Commit reached main without a merged pull request",
+              });
+            }
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title: "Direct push to main: " + sha.slice(0, 7) + " by " + context.actor,
+              body: [
+                "Commit " + sha + " reached main without a merged pull request.",
+                "",
+                "Pusher: @" + context.actor,
+                "Run: " + run,
+                "",
+                "Review the commit. If it is not justified, revert it and resubmit through a pull request.",
+              ].join("\n"),
+              labels: [labelName],
+            });
+            core.setFailed("Direct push to main detected after it landed.");

@@ -1,5 +1,5 @@
-﻿using System.Security.Claims;
-using AviorCrewMgt.Infrastructure.Identity;
+using System.Security.Claims;
+using AviorCrewMgt.Application.Authorization;
 using Microsoft.AspNetCore.Authorization;
 
 namespace AviorCrewMgt.Web.Authorization;
@@ -10,7 +10,7 @@ internal sealed class SuperAdminRequirement : IAuthorizationRequirement
 }
 
 internal sealed class SuperAdminHandler(
-    SuperAdminAccessReader accessReader,
+    ISuperAdminAccessReader accessReader,
     IHttpContextAccessor httpContextAccessor)
     : AuthorizationHandler<SuperAdminRequirement>
 {

@@ -4,9 +4,9 @@ This guide explains how to work on AviorCrewMgt as a team. For setup and databas
 GitHub Free cannot enforce these rules for this private organization. The team relies on everyone following this agreement.
 
 1. Never push directly to main. Branch from main and open a pull request.
-2. The lead (@<lead-username>) reviews and approves every pull request and is the only person who merges, using Squash and merge.
+2. The project lead reviews and approves every pull request and is the only person who merges, using Squash and merge.
 3. Do not merge while a check is red or running, or without approval.
-4. Build the solution and run all tests locally before opening a pull request. There is no automatic build-and-test check yet.
+4. Build the solution and run all tests locally before opening a pull request. GitHub repeats these checks on PRs targeting main and pushes to main. See the [CI guide](docs/engineering/ci.md).
 5. Never commit secrets. Store development credentials in .NET user secrets.
 ## Making a change
 ### 1. Start from the latest main
@@ -37,13 +37,17 @@ Read the changed-file list before committing. Do not stage unrelated changes or 
 
 Resolve conflicts before continuing. See [Merge conflicts](#merge-conflicts).
 ### 5. Complete the pre-PR checklist
-- [ ] dotnet build AviorCrewMgt.slnx succeeds.
-- [ ] dotnet test AviorCrewMgt.slnx passes.
+- [ ] dotnet build AviorCrewMgt.slnx -c Release succeeds.
+- [ ] dotnet test AviorCrewMgt.slnx -c Release passes.
 - [ ] dotnet format AviorCrewMgt.slnx --verify-no-changes reports no changes.
 - [ ] For an EF-backed data project, include its migration and confirm dotnet ef migrations has-pending-model-changes reports no pending changes. This repository uses SQL scripts instead; include and review a SQL script when application-owned schema changes.
 - [ ] Read the full diff and confirm there are no secrets.
 - [ ] Run the application and manually check user-visible changes.
 - [ ] Update documentation when setup or behavior changes.
+For a failed PR build, open the failed step, reproduce it locally in Release, and push the fix to the same branch. A failed build on the current main commit opens or updates a tracking issue. For secret-scan failures, follow [I committed a secret](#i-committed-a-secret) if exposure is confirmed.
+
+When changing module behavior, update its guide in the [documentation index](docs/README.md) alongside the code.
+
 ### 6. Push the branch
 | Terminal | Visual Studio 2026 |
 | --- | --- |
@@ -53,7 +57,7 @@ Open a pull request from your branch to main. Use the repository template and re
 ### 8. Respond to review comments
 Respond to every comment. Make changes on the same branch, commit, push, and request review again. By agreement, the lead reviews the updated version after each new commit.
 ### 9. The lead squash merges
-After approval and green checks, the lead selects Squash and merge.
+Before merging, open the PR checks and confirm **Build and test** and **Secret scan** passed for the latest revision. After approval, the lead selects **Squash and merge**.
 ### 10. Clean up the local branch
 After the pull request is merged, update main and delete your branch.
 
@@ -198,8 +202,8 @@ git pull
 git switch -c feature/crew-scope
 git status
 git diff
-dotnet build AviorCrewMgt.slnx
-dotnet test AviorCrewMgt.slnx
+dotnet build AviorCrewMgt.slnx -c Release
+dotnet test AviorCrewMgt.slnx -c Release
 git add FILE
 git commit -m "type(scope): summary"
 git push -u origin HEAD

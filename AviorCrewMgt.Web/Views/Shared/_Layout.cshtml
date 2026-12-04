@@ -1,5 +1,5 @@
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
-@inject AviorCrewMgt.Web.Crewing.CrewScopeResolver ScopeResolver
+@inject AviorCrewMgt.Application.Authorization.CrewScopeResolver ScopeResolver
 @{
     var signedIn = User.Identity?.IsAuthenticated == true;
     string? CurrentPage(string controller, string action) =>

@@ -1,10 +1,10 @@
-﻿using System.Data;
+using System.Data;
 using Microsoft.Data.SqlClient;
 using AviorCrewMgt.Application.Authorization;
 
 namespace AviorCrewMgt.Infrastructure.Identity;
 
-internal sealed class OperationsFleetReader(IConfiguration configuration)
+internal sealed class OperationsFleetReader(IConfiguration configuration) : IOperationsFleetReader
 {
     public async Task<OperationsFleetAssignment> FindAssignmentAsync(
         string userId,

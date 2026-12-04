@@ -1,9 +1,10 @@
-﻿using System.Data;
+using System.Data;
+using AviorCrewMgt.Application.Authorization;
 using Microsoft.Data.SqlClient;
 
 namespace AviorCrewMgt.Infrastructure.Identity;
 
-internal sealed class SuperAdminAccessReader(IConfiguration configuration)
+internal sealed class SuperAdminAccessReader(IConfiguration configuration) : ISuperAdminAccessReader
 {
     public async Task<bool> IsSuperAdminAsync(
         string userId,

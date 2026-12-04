@@ -7,18 +7,22 @@ using AviorCrewMgt.Web.Crewing;
 using AviorCrewMgt.Web.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Data.SqlClient;
+using AviorCrewMgt.Application.Administration;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<LegacyAccountReader>();
-builder.Services.AddScoped<AccessDirectoryStore>();
+builder.Services.AddScoped<AccessConnectionFactory>();
+builder.Services.AddScoped<IAccessDirectoryReader, AccessDirectoryReader>();
+builder.Services.AddScoped<ICrewAccessReader, AccessDirectoryReader>();
+builder.Services.AddScoped<IMembershipWriter, MembershipWriter>();
+builder.Services.AddScoped<IPrincipalScopeWriter, PrincipalScopeWriter>();
 builder.Services.AddScoped<LegacySignInService>(services =>
     new LegacySignInService(services.GetRequiredService<LegacyAccountReader>()));
-builder.Services.AddScoped<SuperAdminAccessReader>();
-builder.Services.AddScoped<OperationsFleetReader>();
+builder.Services.AddScoped<ISuperAdminAccessReader, SuperAdminAccessReader>();
+builder.Services.AddScoped<IOperationsFleetReader, OperationsFleetReader>();
 builder.Services.AddScoped<CrewListReader>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

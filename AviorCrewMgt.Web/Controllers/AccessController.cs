@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using AviorCrewMgt.Infrastructure.Administration;
+using AviorCrewMgt.Application.Administration;
 using AviorCrewMgt.Web.Authorization;
 using AviorCrewMgt.Web.Crewing;
 using Microsoft.AspNetCore.Authorization;
@@ -10,27 +10,28 @@ namespace AviorCrewMgt.Web.Controllers;
 
 [Authorize(Policy = SuperAdminRequirement.PolicyName)]
 [AutoValidateAntiforgeryToken]
-public sealed class AccessController(AccessDirectoryStore store, CrewListService crews,
+public sealed class AccessController(IAccessDirectoryReader directoryReader, IMembershipWriter memberships,
+    IPrincipalScopeWriter scopes, CrewListService crews,
     ILogger<AccessController> log) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string section = "users", string? id = null, CancellationToken ct = default)
     {
         if (section is not ("users" or "groups" or "roles")) return BadRequest();
-        var directory = await store.ReadAsync(section, id, ct);
+        var directory = await directoryReader.ReadAsync(section, id, ct);
         if (id != null && directory.Selected == null) return NotFound();
         if (section == "users" && id != null)
         {
-            ViewBag.Principals = await store.PrincipalsAsync(ct);
-            ViewBag.Selection = await store.PrincipalSelectionAsync(id,ct);
+            ViewBag.Principals = await directoryReader.PrincipalsAsync(ct);
+            ViewBag.Selection = await directoryReader.PrincipalSelectionAsync(id,ct);
         }
         if (section == "groups" && int.TryParse(id, out int groupId))
         {
-            ViewBag.GroupScopesAvailable = await store.GroupScopesAvailableAsync(ct);
+            ViewBag.GroupScopesAvailable = await directoryReader.GroupScopesAvailableAsync(ct);
             if (ViewBag.GroupScopesAvailable is true)
             {
-                ViewBag.Principals = await store.PrincipalsAsync(ct);
-                ViewBag.Selection = await store.GroupPrincipalSelectionAsync(groupId, null, ct);
+                ViewBag.Principals = await directoryReader.PrincipalsAsync(ct);
+                ViewBag.Selection = await directoryReader.GroupPrincipalSelectionAsync(groupId, null, ct);
             }
         }
         return View(directory);
@@ -39,7 +40,7 @@ public sealed class AccessController(AccessDirectoryStore store, CrewListService
     [HttpGet]
     public async Task<IActionResult> Preview(string id, CancellationToken ct)
     {
-        var directory = await store.ReadAsync("users",id,ct);
+        var directory = await directoryReader.ReadAsync("users",id,ct);
         if(directory.Selected == null) return NotFound();
         var rows = await crews.GetForUserAsync(id,ct);
         ViewData["PreviewUser"] = directory.Selected.Name;
@@ -57,7 +58,7 @@ public sealed class AccessController(AccessDirectoryStore store, CrewListService
         try
         {
             var actor = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            await store.ChangeAsync(actor,operation,target.Trim(),related ?? "",assign,ct);
+            await memberships.ChangeAsync(actor,operation,target.Trim(),related ?? "",assign,ct);
             log.LogInformation("Access changed by {Actor}: {Operation} {Target} {Related} assigned={Assigned}",actor,operation,target,related,assign);
             TempData["Notice"]="Saved. Crew access is evaluated on the next request.";
         }
@@ -75,7 +76,7 @@ public sealed class AccessController(AccessDirectoryStore store, CrewListService
         try
         {
             var actor = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            await store.SetPrincipalsAsync(actor,id,mode=="restricted",principalIds,revision,ct);
+            await scopes.SetPrincipalsAsync(actor,id,mode=="restricted",principalIds,revision,ct);
             log.LogInformation("Principal scope changed by {Actor} for {Target}, mode {Mode}, IDs {Ids}",actor,id,mode,string.Join(",",principalIds));
             TempData["Notice"]="Principal scope saved.";
         }
@@ -86,11 +87,11 @@ public sealed class AccessController(AccessDirectoryStore store, CrewListService
     [HttpPost]
     public async Task<IActionResult> GroupPrincipals(int id, int[] principalIds, string revision, CancellationToken ct)
     {
-        if (!ModelState.IsValid || !await store.GroupScopesAvailableAsync(ct)) return BadRequest();
+        if (!ModelState.IsValid || !await directoryReader.GroupScopesAvailableAsync(ct)) return BadRequest();
         try
         {
             var actor = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            await store.SaveGroupPrincipalsAsync(actor, id, principalIds, revision, ct);
+            await scopes.SaveGroupPrincipalsAsync(actor, id, principalIds, revision, ct);
             log.LogInformation("Group principal access saved by {Actor} for group {GroupId}", actor, id);
             TempData["Notice"] = "Group principal access saved.";
         }

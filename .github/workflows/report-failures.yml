@@ -1,0 +1,52 @@
+name: Report workflow failures
+on:
+  workflow_run:
+    workflows: ['Build and test', 'Secret scan']
+    types: [completed]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    if: >-
+      (github.event.workflow_run.name == 'Build and test' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
+      (github.event.workflow_run.name == 'Secret scan' &&
+       contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: issue-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const run = context.payload.workflow_run;
+            const build = run.name === 'Build and test';
+            const branch = run.head_branch;
+            const key = build ? 'build-main' : JSON.stringify([run.event, run.head_repository?.id, branch]);
+            const marker = '<!-- ams-ci:' + Buffer.from(key).toString('base64') + ' -->';
+            const title = build ? 'Build and test failed on main' : 'Secret scan needs investigation';
+            const recovery = run.conclusion === 'success';
+            if (build) {
+              const {data: main} = await github.rest.repos.getBranch({owner, repo, branch: 'main'});
+              if (main.commit.sha !== run.head_sha) return;
+            }
+            const issues = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', per_page: 100});
+            const issue = issues.find(i => !i.pull_request && i.user?.login === 'github-actions[bot]' && i.body?.startsWith(marker));
+            const result = 'Commit `' + run.head_sha + '` · [Workflow run](' + run.html_url + ') · ' + run.conclusion;
+            if (recovery) {
+              if (issue) await github.rest.issues.update({owner, repo, issue_number: issue.number, state: 'closed', body: marker + '\n\nRecovered on ' + result});
+              return;
+            }
+            const body = marker + '\n\n' + result;
+            if (issue) {
+              await github.rest.issues.update({owner, repo, issue_number: issue.number, body});
+            } else {
+              await github.rest.issues.create({owner, repo, title, body});
+            }

@@ -6,6 +6,8 @@ This is a private internal application. Do not share source code, credentials, s
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the project.
 
+See the [module documentation](docs/README.md) for sign-in, crew authorization, the crew list, access administration, and CI.
+
 ## Contents
 
 1. [Quick start](#1-quick-start)
@@ -131,7 +133,7 @@ Run these commands from the repository root before opening a pull request.
 | Check formatting | dotnet format AviorCrewMgt.slnx --verify-no-changes | Review formatting in the changed files |
 | Apply formatting | dotnet format AviorCrewMgt.slnx | **Edit > Advanced > Format Document** |
 
-Tests are in **tests/AviorCrewMgt.Tests** and use xUnit. GitHub does not run an automatic .NET build or test check, so a green secret scan does not replace these local checks.
+Tests are in **tests/AviorCrewMgt.Tests** and use xUnit. The Build and test workflow runs the Release build and xUnit suite on PRs to main and pushes to main.
 
 ## 8. Git and GitHub in Visual Studio 2026
 
@@ -154,6 +156,8 @@ The full team process is in [CONTRIBUTING.md](CONTRIBUTING.md).
 .github/
   PULL_REQUEST_TEMPLATE.md
   dependabot.yml
+  workflows/build-test.yml
+  workflows/report-failures.yml
   workflows/secret-scan.yml
 AviorCrewMgt.Application/         Application and authorization policies
 AviorCrewMgt.Infrastructure/      SQL Server access, stores, and SQL scripts
@@ -168,9 +172,9 @@ CONTRIBUTING.md                   Team contribution process
 
 ## 10. GitHub configuration
 
-This private repository uses GitHub Free, where branch protection and rulesets are not available to this organization. The team follows the working agreement in [CONTRIBUTING.md](CONTRIBUTING.md); only secret scanning runs as an automated policy check.
+This private repository uses GitHub Free, where branch protection and rulesets are not available to this organization. The team follows the working agreement in [CONTRIBUTING.md](CONTRIBUTING.md); GitHub reports build, test, and secret-scan results.
 
-The lead maintains the repository settings for squash merging, automatic deletion of merged branches, and read-only default Actions permissions.
+The team uses squash merges. A push to main triggers checks after the commit lands, including when someone pushes directly.
 
 ### Files
 
@@ -178,13 +182,15 @@ The lead maintains the repository settings for squash merging, automatic deletio
 | --- | --- |
 | .github/PULL_REQUEST_TEMPLATE.md | Pre-fills a pull request description with what, why, how to test, and a short checklist. It does not enforce the checklist. |
 | .github/dependabot.yml | Checks GitHub Actions and NuGet dependencies weekly and proposes updates through pull requests. |
+| .github/workflows/build-test.yml | Builds the solution and runs xUnit on PRs to main and pushes to main. |
+| .github/workflows/report-failures.yml | Tracks failures as described in the [CI guide](docs/engineering/ci.md). |
 | .github/workflows/secret-scan.yml | Runs Gitleaks on pull requests and pushes to main. A finding fails the workflow. It reports secrets after the fact and does not stop a push. |
 | scripts/create-labels.sh | Creates the standard labels in a repository. After gh auth login, run bash scripts/create-labels.sh ORG/REPO with the repository’s actual owner/name. |
 
 How to read this as a contributor:
 
 - A red Secret scan means a secret may be in the code. Follow [I committed a secret](CONTRIBUTING.md#i-committed-a-secret).
-- There is no automatic build-and-test check yet. Build the solution and run tests locally before opening a pull request.
+- Check the Build and test result before merging. See the [developer documentation](docs/README.md) for module behavior and CI troubleshooting.
 - Review and merge Dependabot pull requests like any other pull request.
 
 ## 11. Troubleshooting

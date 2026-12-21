@@ -8,7 +8,11 @@
 1.
 2.
 
+## Documentation
+- [ ] Updated the relevant module, architecture, or database documentation.
+- [ ] No documentation changes needed. Reason: <!-- explain why -->
+
 ## Checklist
 - [ ] Builds and tests pass locally
 - [ ] No secrets or credentials committed
-- [ ] Migrations included, if the model changed
+- [ ] Reviewed migration and database documentation included, if the schema changed

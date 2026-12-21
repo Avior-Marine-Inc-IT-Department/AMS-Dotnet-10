@@ -6,7 +6,7 @@ This is a private internal application. Do not share source code, credentials, s
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the project.
 
-See the [module documentation](docs/README.md) for sign-in, crew authorization, the crew list, access administration, and CI.
+Read the approved [software architecture and developer implementation guide (Version 1.0)](docs/architecture.md) before implementing or extending features. See the [documentation index](docs/README.md) for the system and business module guides, database documentation and engineering workflows.
 
 ## Contents
 
@@ -93,12 +93,12 @@ User secrets are stored in your Windows profile and are not encrypted. They keep
 
 The application currently uses Microsoft.Data.SqlClient directly. It does not have an Entity Framework Core DbContext or EF migration project. The legacy AMS schema is maintained outside this repository and must not be changed without approval.
 
-Application-owned schema changes are tracked as SQL scripts under **AviorCrewMgt.Infrastructure**. The current access-scope schema script is **AviorCrewMgt.Infrastructure/Administration/CreateGroupPrincipalScope.sql**.
+Application-owned schema changes are tracked as SQL scripts under **AviorCrewMgt.Infrastructure**. The approved convention places future versioned migration scripts in **AviorCrewMgt.Infrastructure/Database/Migrations/**. The existing unversioned access-scope script is **AviorCrewMgt.Infrastructure/Administration/CreateGroupPrincipalScope.sql** and must be reconciled with the execution history before being assigned a migration version. See the [database documentation and migration register](docs/database/README.md).
 
 ### Migration rules
 
 1. Preserve the legacy AMS schema and its existing data.
-2. Add or update a SQL script for application-owned schema changes and explain its purpose in the pull request.
+2. Include a versioned SQL script for new application-owned schema changes and the relevant migration documentation in the pull request. Preserve released migration versions.
 3. Test scripts against an isolated database copy. Get approval before applying changes to a shared test or production database.
 4. Never use EF migration commands against this solution; no EF migration project is configured.
 
@@ -159,12 +159,13 @@ The full team process is in [CONTRIBUTING.md](CONTRIBUTING.md).
   workflows/build-test.yml
   workflows/report-failures.yml
   workflows/secret-scan.yml
+  workflows/documentation-reminder.yml
 AviorCrewMgt.Application/         Application and authorization policies
 AviorCrewMgt.Infrastructure/      SQL Server access, stores, and SQL scripts
 AviorCrewMgt.Web/                 MVC application, Razor views, and static assets
 tests/AviorCrewMgt.Tests/         xUnit tests
 scripts/create-labels.sh          Creates standard GitHub repository labels
-docs/                             Architecture notes and project documentation
+docs/                            Architecture, system and business module guides, database and engineering documentation
 AviorCrewMgt.slnx                 Visual Studio solution
 README.md                         Project setup and reference guide
 CONTRIBUTING.md                   Team contribution process
@@ -185,6 +186,7 @@ The team uses squash merges. A push to main triggers checks after the commit lan
 | .github/workflows/build-test.yml | Builds the solution and runs xUnit on PRs to main and pushes to main. |
 | .github/workflows/report-failures.yml | Tracks failures as described in the [CI guide](docs/engineering/ci.md). |
 | .github/workflows/secret-scan.yml | Runs Gitleaks on pull requests and pushes to main. A finding fails the workflow. It reports secrets after the fact and does not stop a push. |
+| .github/workflows/documentation-reminder.yml | Reminds authors of PRs with likely application changes to update relevant documentation or explain why no update is needed. Advisory, rather than a merge-blocking check. |
 | scripts/create-labels.sh | Creates the standard labels in a repository. After gh auth login, run bash scripts/create-labels.sh ORG/REPO with the repository’s actual owner/name. |
 
 How to read this as a contributor:

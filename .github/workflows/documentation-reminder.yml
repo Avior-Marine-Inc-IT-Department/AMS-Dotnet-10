@@ -1,0 +1,64 @@
+name: Documentation reminder
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: documentation-reminder-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      # Only use PR metadata. Do not check out or execute code from the PR.
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number});
+            if (pr.state !== 'open' || pr.draft) return;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number, per_page: 100
+            });
+            const isApplicationFile = path =>
+              /^AviorCrewMgt\.(Application|Infrastructure|Web)\//i.test(path) &&
+              !/(^|\/)(bin|obj|\.vs)\//i.test(path) &&
+              /\.(cs|cshtml|js|css|sql|csproj|json)$/i.test(path);
+            const applicationChanged = files.some(file =>
+              isApplicationFile(file.filename) || isApplicationFile(file.previous_filename ?? ''));
+            const featurePr = /^feat(?:\([^)]*\))?!?:/i.test(pr.title) ||
+              /^(?:codex\/)?feature\//i.test(pr.head.ref);
+            const documentationChanged = files.some(file => file.status !== 'removed' &&
+              /^(?:docs\/.*\.md|README\.md|CONTRIBUTING\.md)$/i.test(file.filename));
+            const description = (pr.body ?? '').replace(/<!--[\s\S]*?-->/g, '');
+            const noDocsNeeded = /^\s*-\s*\[x\]\s+No documentation changes needed\.\s+Reason:[ \t]*\S.*$/im.test(description);
+            const needsReminder = (applicationChanged || featurePr) && !documentationChanged && !noDocsNeeded;
+
+            const marker = '<!-- ams-documentation-reminder -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pull_number, per_page: 100
+            });
+            const existing = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker));
+            if (!needsReminder && !existing) return;
+
+            const docs = `https://github.com/${owner}/${repo}/blob/${encodeURIComponent(pr.base.ref)}/docs/README.md`;
+            const body = needsReminder
+              ? `${marker}\n\n@${pr.user.login}, this pull request may affect application behavior, but no documentation update was detected. Please review the [developer documentation](${docs}) and add or update the appropriate module, architecture, or database guide. If the change needs no documentation update, complete the Documentation section of this PR description with your reason.\n\nThis is a reminder for review, not a merge-blocking requirement.`
+              : `${marker}\n\nDocumentation reminder resolved. ${documentationChanged ? 'A documentation change was detected; the reviewer should confirm it covers the affected functionality.' : noDocsNeeded ? 'The author recorded why no documentation update is needed.' : 'The current changes no longer match the documentation reminder criteria.'}`;
+
+            if (existing) {
+              if (existing.body !== body) {
+                await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+              }
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number: pull_number, body});
+            }

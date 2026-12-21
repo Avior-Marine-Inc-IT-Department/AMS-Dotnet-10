@@ -1,5 +1,5 @@
 # Contributing
-This guide explains how to work on AviorCrewMgt as a team. For setup and database details, read [README.md](README.md).
+This guide explains how to work on AviorCrewMgt as a team. Follow the approved [software architecture and developer implementation guide](docs/architecture.md). For local setup and database access, read [README.md](README.md).
 ## Rules
 GitHub Free cannot enforce these rules for this private organization. The team relies on everyone following this agreement.
 
@@ -40,13 +40,13 @@ Resolve conflicts before continuing. See [Merge conflicts](#merge-conflicts).
 - [ ] dotnet build AviorCrewMgt.slnx -c Release succeeds.
 - [ ] dotnet test AviorCrewMgt.slnx -c Release passes.
 - [ ] dotnet format AviorCrewMgt.slnx --verify-no-changes reports no changes.
-- [ ] For an EF-backed data project, include its migration and confirm dotnet ef migrations has-pending-model-changes reports no pending changes. This repository uses SQL scripts instead; include and review a SQL script when application-owned schema changes.
+- [ ] Include the reviewed versioned SQL migration and database documentation when the schema changes. Use the approved [migration convention](docs/database/migrations/README.md). If an EF-backed data project is introduced in the future, follow its approved migration procedure.
 - [ ] Read the full diff and confirm there are no secrets.
 - [ ] Run the application and manually check user-visible changes.
-- [ ] Update documentation when setup or behavior changes.
+- [ ] Update the relevant architecture, module and database documentation when affected, or document why no update is needed in the pull request.
 For a failed PR build, open the failed step, reproduce it locally in Release, and push the fix to the same branch. A failed build on the current main commit opens or updates a tracking issue. For secret-scan failures, follow [I committed a secret](#i-committed-a-secret) if exposure is confirmed.
 
-When changing module behavior, update its guide in the [documentation index](docs/README.md) alongside the code.
+When changing module behavior, update its guide in the [documentation index](docs/README.md) alongside the code. Complete the Documentation section of the pull request description, giving a reason if no documentation update is needed. The [documentation reminder workflow](docs/engineering/ci.md#documentation-reminder) flags likely application changes for review.
 
 ### 6. Push the branch
 | Terminal | Visual Studio 2026 |
@@ -127,7 +127,7 @@ Clarify the process for the development team.
 ## Checklist
 - [x] Builds and tests pass locally
 - [x] No secrets or credentials committed
-- [x] Migrations included, if the model changed
+- [x] Reviewed migration and database documentation included, if the schema changed
 ~~~
 
 Tick only true statements. Use a draft pull request when requesting early feedback before the work is ready for review.
@@ -137,18 +137,20 @@ Authors review their own diff first and respond to every comment.
 Reviewers check:
 
 - [ ] The change matches the task.
+- [ ] The implementation follows the approved architecture, or a justified deviation is approved by the project lead.
 - [ ] Edge cases and null values are handled.
 - [ ] Tests cover changed behavior.
 - [ ] Authorization, validation, SQL, and secret handling are safe.
 - [ ] Database changes are safe and reversible.
 - [ ] The pull request title is clear.
+- [ ] Relevant documentation is updated or the reason for no update is documented.
 - [ ] All checks are green.
 ## Database migrations in a PR
 The legacy AMS schema is maintained outside this project. Do not change it without approval. The application uses Microsoft.Data.SqlClient and tracks application-owned schema changes as SQL scripts.
 
-- Include the SQL script with code that depends on its schema change.
+- Include the versioned SQL script with code that depends on its schema change, following the [migration convention](docs/database/migrations/README.md).
 - State the script’s purpose and application order in the pull request.
-- Test against an isolated database copy when possible.
+- Validate migrations against an isolated database copy before shared-environment execution.
 - Do not apply unreviewed changes to shared test or production databases.
 - If an EF-backed data project is introduced, include its migration and check for pending model changes.
 

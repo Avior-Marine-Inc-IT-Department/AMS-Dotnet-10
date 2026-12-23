@@ -4,7 +4,7 @@
 
 **Classification:** System module
 
-**Status:** Crew list and SuperAdmin authorization implemented. Additional record-level policy types exist for future workflows.
+**Status:** Crew list, read-only crew profile service and SuperAdmin authorization implemented. Additional record-level policy types exist for future workflows.
 
 ## Purpose and responsibilities
 
@@ -31,7 +31,7 @@ Current Application policy foundations also establish:
 - `CrewProfileAccess` permits opening an inactive profile only for a SuperAdmin.
 - `CrewChangeAccess` permits deactivation for SuperAdmins or authorized active crew editors. Reactivation and fleet transfer require SuperAdmin access.
 
-These classes establish policy behavior independently of a complete crew profile or crew change endpoint.
+The [read-only profile service](../crewing/crew-profile.md#read-only-service) applies record checks to personal details and photo reads on both Web routes. Crew change endpoints remain pending.
 
 ## Data and dependencies
 

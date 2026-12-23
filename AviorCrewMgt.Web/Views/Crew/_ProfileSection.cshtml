@@ -1,0 +1,24 @@
+@model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel.Section
+<details class="profile-panel" open>
+    <summary>
+        <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#@Model.Icon"></use></svg>
+        @Model.Title
+        <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#down"></use></svg>
+    </summary>
+    <dl class="crew-fields">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@field.Label</dt>
+                <dd>
+                    <span>@(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value)</span>
+                    @if (field.RevealKey != null)
+                    {
+                        <button type="button" class="reveal-id" value="@field.RevealKey"
+                                aria-label="Show @field.Label" hidden>Show</button>
+                    }
+                </dd>
+            </div>
+        }
+    </dl>
+</details>

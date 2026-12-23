@@ -1,0 +1,104 @@
+@model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel
+@{
+    ViewData["Title"] = "Crew profile";
+    string[] planned = ["Documents", "Crew History", "Allotment", "Beneficiary", "Assignment", "Contracts"];
+    var icons = Url.Content("~/images/navigation.svg");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/crew.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/crew.js" asp-append-version="true"></script>
+}
+<article class="crew">
+    <header class="crew-identity">
+        <div class="identity-main">
+            <div class="crew-photo">
+                <span aria-hidden="true">@Model.Initials</span>
+                @if (Model.HasPhoto)
+                {
+                    <img src="@Url.Action("Photo", new { id = Model.Id })" alt="Portrait of @Model.Name" />
+                    <button type="button" aria-label="Enlarge profile photo" aria-haspopup="dialog" hidden>
+                        <svg aria-hidden="true"><use href="@icons#zoom"></use></svg>
+                    </button>
+                }
+            </div>
+            <div class="identity-name">
+                <h1>@Model.Name</h1>
+                <p>@(Model.Rank ?? "Rank unavailable")</p>
+            </div>
+            <div class="identity-status">
+                <span class="visually-hidden">Employment status</span>
+                <span class="status-label" data-state="@Model.EmploymentStatus">@(Model.EmploymentStatus ?? "—")</span>
+                <span class="visually-hidden">Avior status</span>
+                <span class="status-label" data-state="@Model.AviorStatus">@(Model.AviorStatus ?? "—")</span>
+            </div>
+            <dl class="identity-ids">
+                @foreach (var field in Model.Identifiers)
+                {
+                    <div>
+                        <dt>@field.Label</dt>
+                        <dd>
+                            <span>@(field.Value ?? "—")</span>
+                            @if (!string.IsNullOrWhiteSpace(field.Value))
+                            {
+                                <button type="button" class="copy-id" title="Copy @field.Label" aria-label="Copy @field.Label" hidden>
+                                    <svg aria-hidden="true"><use href="@icons#copy"></use></svg>
+                                </button>
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </div>
+        <dl class="placement">
+            @foreach (var field in Model.Placement)
+            {
+                <div>
+                    <dt>@field.Label</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value)</dd>
+                </div>
+            }
+        </dl>
+    </header>
+    <nav aria-label="Crew profile sections" class="profile-nav">
+        <div class="profile-tabs">
+            <a href="#personal" aria-current="page">Personal Details</a>
+            @foreach (var label in planned)
+            {
+                <span aria-disabled="true" title="Planned section">@label</span>
+            }
+        </div>
+        <details class="section-picker">
+            <summary>Personal Details <svg aria-hidden="true"><use href="@icons#down"></use></svg></summary>
+            @foreach (var label in planned)
+            {
+                <span aria-disabled="true">@label <small>Planned</small></span>
+            }
+        </details>
+    </nav>
+    <div class="profile-grid" id="personal">
+        <div class="panel-column">
+            <partial name="_ProfileSection" model="Model.Personal" />
+            @if (Model.Government is { } government)
+            {
+                <form asp-action="RevealNumber" asp-route-id="@Model.Id" method="post" id="government">
+                    <partial name="_ProfileSection" model="government" />
+                </form>
+            }
+        </div>
+        <div class="panel-column">
+            <partial name="_ProfileSection" model="Model.Planning" />
+            <partial name="_ProfileSection" model="Model.Contact" />
+            <partial name="_ProfileSection" model="Model.Remarks" />
+        </div>
+    </div>
+    <div class="profile-feedback" role="status"></div>
+    @if (Model.HasPhoto)
+    {
+        <dialog class="photo-viewer" aria-label="Profile photo of @Model.Name">
+            <form method="dialog"><button>Close</button></form>
+            <img alt="Portrait of @Model.Name" />
+        </dialog>
+    }
+</article>

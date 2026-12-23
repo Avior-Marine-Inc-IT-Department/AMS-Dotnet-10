@@ -1,0 +1,11 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
+@{ ViewData["Title"] = "Account"; }
+<h1>Account</h1>
+<dl class="mt-4">
+    <dt>Signed in as</dt>
+    <dd class="text-break">@User.Identity?.Name</dd>
+</dl>
+@if ((await Authorization.AuthorizeAsync(User, null, "SuperAdmin")).Succeeded)
+{
+    <a asp-controller="Home" asp-action="Privacy">Privacy policy</a>
+}

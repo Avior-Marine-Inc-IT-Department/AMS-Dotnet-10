@@ -1,0 +1,86 @@
+@using System.Security.Claims
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
+@inject AviorCrewMgt.Application.Authorization.CrewScopeResolver ScopeResolver
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var access = controller == "Access";
+    var directory = (Model as AviorCrewMgt.Application.Administration.AccessDirectory)?.Section;
+    string? Current(string area, string page) => controller != area ? null
+        : action == page ? "page" : area == "Crew" && action == "Profile" ? "location" : null;
+}
+<aside class="app-sidebar">
+    <div class="sidebar-heading">
+        <a class="app-brand" asp-controller="Home" asp-action="Index" aria-label="Avior AMS home">
+            <img src="~/images/avior-compass.png" width="38" height="40" alt="" />
+            <span>Avior <b>AMS</b></span>
+        </a>
+        <button type="button" id="rail-toggle" aria-controls="sidebar-panel" aria-expanded="true" hidden>
+            <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#rail"></use></svg>
+        </button>
+        <button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar-panel" hidden>
+            <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#menu"></use></svg> Menu
+        </button>
+    </div>
+    <div id="sidebar-panel" class="sidebar-panel">
+        <nav aria-label="Main navigation">
+            <div class="nav-caption">Menu</div>
+            <a class="nav-item-link" asp-controller="Home" asp-action="Index" aria-current="@Current("Home", "Index")" title="Home">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#home"></use></svg><span>Home</span>
+            </a>
+            @if (signedIn)
+            {
+                @if (!string.IsNullOrWhiteSpace(userId) && await ScopeResolver.ResolveAsync(userId, Context.RequestAborted) != null)
+                {
+                    <a class="nav-item-link" asp-controller="Crew" asp-action="Index" aria-current="@Current("Crew", "Index")" title="Crew">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#crew"></use></svg><span>Crew</span>
+            </a>
+                }
+                @if ((await Authorization.AuthorizeAsync(User, null, "SuperAdmin")).Succeeded)
+                {
+                    <details class="nav-group" open="@access">
+                        <summary class="nav-item-link" title="Access administration" data-active="@(access ? "true" : "false")">
+                            <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#access"></use></svg><span>Access administration</span><svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#down"></use></svg>
+                        </summary>
+                        <div class="nav-children">
+                            @foreach (var entry in new[] { "Users", "Roles", "Groups" })
+                            {
+                                var key = entry.ToLowerInvariant();
+                                <a asp-controller="Access" asp-action="Index" asp-route-id="" asp-route-section="@key"
+                                   aria-current="@(access && directory == key ? "page" : null)">@entry</a>
+                            }
+                        </div>
+                    </details>
+                }
+            }
+        </nav>
+        <nav aria-label="Support and account" class="nav-support">
+            @if (signedIn)
+            {
+                <div class="nav-caption">Support</div>
+                <a class="nav-item-link" asp-controller="Home" asp-action="Tutorials" aria-current="@Current("Home", "Tutorials")" title="Video Tutorials">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#video"></use></svg><span>Video Tutorials</span>
+            </a>
+                <a class="nav-item-link" asp-controller="Home" asp-action="Manuals" aria-current="@Current("Home", "Manuals")" title="User Manuals">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#book"></use></svg><span>User Manuals</span>
+            </a>
+                <a class="nav-item-link" asp-controller="Account" asp-action="Index" aria-current="@Current("Account", "Index")" title="Account">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#account"></use></svg><span>Account</span>
+            </a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="nav-item-link" title="Logout">
+                        <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#logout"></use></svg><span>Logout</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <a class="nav-item-link" asp-controller="Account" asp-action="Login" aria-current="@Current("Account", "Login")" title="Sign in">
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#account"></use></svg><span>Sign in</span>
+            </a>
+            }
+        </nav>
+    </div>
+</aside>

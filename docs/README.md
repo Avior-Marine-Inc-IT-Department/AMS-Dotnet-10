@@ -5,6 +5,7 @@
 - [Software architecture and developer implementation guide — Version 1.0](architecture.md)
 - [Database schema, diagrams, migrations and data dictionary](database/README.md)
 - [Build checks and failure issues](engineering/ci.md)
+- [Shared sidebar and navigation](frontend/README.md)
 
 ## System modules
 

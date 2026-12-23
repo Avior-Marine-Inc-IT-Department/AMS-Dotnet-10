@@ -2,9 +2,11 @@
 
 [Database documentation](../README.md)
 
-**Baseline status:** Pending live verification. The inventory below is derived from SQL referenced by NEW AMS source code.
+**Baseline status** — Crew profile tables verified on the shared test database. The wider inventory below is derived from SQL referenced by NEW AMS source code.
 
 ## Known SQL objects
+
+The [crew profile schema review](crew-profile.md) records the verified mappings and eight differences from the OLD AMS migration snapshot.
 
 | Object | Logical data area | Current application use |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AviorCrewMgt.Application.Administration;
 using AviorCrewMgt.Web.Authorization;
+using AviorCrewMgt.Application.Crewing;
 using AviorCrewMgt.Web.Crewing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,7 @@ public sealed class AccessController(IAccessDirectoryReader directoryReader, IMe
         if (section == "users" && id != null)
         {
             ViewBag.Principals = await directoryReader.PrincipalsAsync(ct);
-            ViewBag.Selection = await directoryReader.PrincipalSelectionAsync(id,ct);
+            ViewBag.Selection = await directoryReader.PrincipalSelectionAsync(id, ct);
         }
         if (section == "groups" && int.TryParse(id, out int groupId))
         {
@@ -37,51 +38,54 @@ public sealed class AccessController(IAccessDirectoryReader directoryReader, IMe
         return View(directory);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> Preview(string id, CancellationToken ct)
+    [AcceptVerbs("GET", "POST")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Preview(string id, [FromForm] CrewListQuery query, CancellationToken ct)
     {
-        var directory = await directoryReader.ReadAsync("users",id,ct);
-        if(directory.Selected == null) return NotFound();
-        var rows = await crews.GetForUserAsync(id,ct);
+        if (!ModelState.IsValid || query.Search?.Length > 120) return BadRequest();
+        var directory = await directoryReader.ReadAsync("users", id, ct);
+        if (directory.Selected == null) return NotFound();
+        var rows = await crews.GetForUserAsync(id, query, ct);
+        ViewData["PreviewId"] = id;
         ViewData["PreviewUser"] = directory.Selected.Name;
         ViewData["Denied"] = rows == null;
-        return View("~/Views/Crew/Index.cshtml",rows ?? []);
+        return View("~/Views/Crew/Index.cshtml", rows ?? new CrewListPage(new(), [], [], 0));
     }
 
     [HttpPost]
-    public async Task<IActionResult> Save(string section,string? id,string operation,string target,
-        string? related,bool assign,CancellationToken ct)
+    public async Task<IActionResult> Save(string section, string? id, string operation, string target,
+        string? related, bool assign, CancellationToken ct)
     {
-        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(target) || target.Length>128 ||
-            related?.Length>128 || operation is not ("user-group" or "group-role" or "user-role" or "create-group" or "create-role"))
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(target) || target.Length > 128 ||
+            related?.Length > 128 || operation is not ("user-group" or "group-role" or "user-role" or "create-group" or "create-role"))
             return BadRequest();
         try
         {
             var actor = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            await memberships.ChangeAsync(actor,operation,target.Trim(),related ?? "",assign,ct);
-            log.LogInformation("Access changed by {Actor}: {Operation} {Target} {Related} assigned={Assigned}",actor,operation,target,related,assign);
-            TempData["Notice"]="Saved. Crew access is evaluated on the next request.";
+            await memberships.ChangeAsync(actor, operation, target.Trim(), related ?? "", assign, ct);
+            log.LogInformation("Access changed by {Actor}: {Operation} {Target} {Related} assigned={Assigned}", actor, operation, target, related, assign);
+            TempData["Notice"] = "Saved. Crew access is evaluated on the next request.";
         }
-        catch(SqlException ex) when(ex.Number is >=50001 and <=50010 || ex.Number is 547 or 2627 or 2601)
+        catch (SqlException ex) when (ex.Number is >= 50001 and <= 50010 || ex.Number is 547 or 2627 or 2601)
         {
-            TempData["Notice"]=ex.Number>=50001 ? ex.Message : "The selection is no longer available. Refresh and try again.";
+            TempData["Notice"] = ex.Number >= 50001 ? ex.Message : "The selection is no longer available. Refresh and try again.";
         }
-        return RedirectToAction(nameof(Index),new {section,id});
+        return RedirectToAction(nameof(Index), new { section, id });
     }
 
     [HttpPost]
-    public async Task<IActionResult> Principals(string id,string mode,int[] principalIds,string revision,CancellationToken ct)
+    public async Task<IActionResult> Principals(string id, string mode, int[] principalIds, string revision, CancellationToken ct)
     {
         if (!ModelState.IsValid || mode is not ("restricted" or "inherit")) return BadRequest();
         try
         {
             var actor = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            await scopes.SetPrincipalsAsync(actor,id,mode=="restricted",principalIds,revision,ct);
-            log.LogInformation("Principal scope changed by {Actor} for {Target}, mode {Mode}, IDs {Ids}",actor,id,mode,string.Join(",",principalIds));
-            TempData["Notice"]="Principal scope saved.";
+            await scopes.SetPrincipalsAsync(actor, id, mode == "restricted", principalIds, revision, ct);
+            log.LogInformation("Principal scope changed by {Actor} for {Target}, mode {Mode}, IDs {Ids}", actor, id, mode, string.Join(",", principalIds));
+            TempData["Notice"] = "Principal scope saved.";
         }
-        catch(SqlException ex) when(ex.Number is >=50001 and <=50010) { TempData["Notice"]=ex.Message; }
-        return RedirectToAction(nameof(Index),new {section="users",id});
+        catch (SqlException ex) when (ex.Number is >= 50001 and <= 50010) { TempData["Notice"] = ex.Message; }
+        return RedirectToAction(nameof(Index), new { section = "users", id });
     }
 
     [HttpPost]

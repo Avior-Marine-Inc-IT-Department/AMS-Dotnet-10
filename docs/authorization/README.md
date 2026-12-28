@@ -23,6 +23,8 @@ Determine which business operations and records an authenticated account may acc
 
 ## Business rules and workflows
 
+Across all modules, anyone authorized to view an attachment may also download it. Apply the same record scope and attachment ownership checks to both actions on every request, including historical attachments. Upload, replacement and removal require separate authorization.
+
 The [crew scope guide](crew-scope.md) defines current list-access precedence. Reuse `CrewScopeResolver` and the application policies. Apply access to target records before returning data or performing mutations.
 
 Current Application policy foundations also establish:

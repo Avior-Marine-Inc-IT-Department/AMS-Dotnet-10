@@ -13,18 +13,70 @@ namespace AviorCrewMgt.Web.Controllers;
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CrewController(CrewListService crewList, CrewProfileService profiles,
-    IDataProtectionProvider protection) : Controller
+    IDataProtectionProvider protection, CrewDocumentService documentService, CrewContractService contractService) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Profile(int id, string? state, CancellationToken ct)
+    public async Task<IActionResult> Profile(int id, string? state, bool documents, bool contracts, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        var sectionOnly = Request.Headers["X-Profile-Section"] == "1";
+        if (documents && contracts) return BadRequest();
+        var periods = contracts ? await contractService.GetForUserAsync(userId, id, ct) : null;
+        if (contracts && periods is null) return NotFound();
+        if (sectionOnly && periods is not null) return PartialView("_Contracts", periods);
+
+        var records = documents ? await documentService.GetForUserAsync(userId, id, ct) : null;
+        if (documents && records is null) return NotFound();
+        if (sectionOnly && records is not null) return PartialView("_Documents", records);
+
         var profile = await profiles.GetForUserAsync(userId, id, ct);
         if (profile is null) return NotFound();
 
         ViewData["ListState"] = state;
-        return View(new CrewProfileViewModel(profile, DateOnly.FromDateTime(DateTime.Today)));
+        var model = new CrewProfileViewModel(profile, DateOnly.FromDateTime(DateTime.Today))
+        {
+            Documents = records,
+            Contracts = periods
+        };
+        return sectionOnly ? PartialView("_ProfileContent", model) : View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DocumentAudits(int id, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        var records = await documentService.GetAuditsForUserAsync(userId, id, ct);
+        if (records is null) return NotFound();
+        return Json(records.Select(a => new
+        {
+            a.CategoryId,
+            a.Actor,
+            Date = a.Accessed.ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+        }));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ContractAttachment(int id, int contractId, int fileId, bool download, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+
+        var found = await contractService.ReadFileForUserAsync(userId, id, contractId, fileId,
+            (file, stream, token) => DocumentResponse.WriteAsync(Response, file, stream, download, token), ct);
+        return found ? new EmptyResult() : NotFound();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Attachment(int id, int documentId, int fileId, bool download, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+
+        var found = await documentService.ReadFileForUserAsync(userId, id, documentId, fileId,
+            (file, stream, token) => DocumentResponse.WriteAsync(Response, file, stream, download, token), ct);
+        return found ? new EmptyResult() : NotFound();
     }
 
     [HttpPost, ValidateAntiForgeryToken]

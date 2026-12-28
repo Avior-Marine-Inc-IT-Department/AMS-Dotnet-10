@@ -4,11 +4,11 @@
 
 The [verified test schema](../database/schema/crew-profile.md) confirms that Selected and Planned are independent, non-nullable flags with zero defaults.
 
-**Status** — The responsive crew list links to read-only Personal Details. The other six sections are pending.
+**Status** — The responsive crew list links to Personal Details. Authorized users can also open [Documents](crew-documents-audit.md#read-only-implementation-boundary). [Contract/Assignments](contract-assignments-audit.md) is also available. All three sections are read-only.
 
 ## Responsive viewing
 
-The [crew list](crew-list.md) searches and filters authorized records in SQL. Access administration previews do not link to profiles. The [profile](../../AviorCrewMgt.Web/Views/Crew/Profile.cshtml) groups personal, planning, contact, government and remarks fields in collapsible panels. Two columns become one on smaller screens. The identity header stays visible on larger displays. The remaining six sections are disabled pending implementation. See the [future mobile review](../architecture/07-future-architecture.md#127-mobile-information-needs).
+The [crew list](crew-list.md) searches and filters authorized records in SQL. Access administration previews do not link to profiles. The [profile](../../AviorCrewMgt.Web/Views/Crew/Profile.cshtml) groups personal, planning, contact, government and remarks fields in collapsible panels. Two columns become one on smaller screens. The identity header stays visible on larger displays. Sections appear in order as Personal Details, Documents, Contract/Assignments, Beneficiary/Allotment and Crew History. The final two tabs are disabled pending implementation. Switching active sections fetches only the content below the tabs, preserves the identity header and list state, and supports browser Back and Forward. See the [future mobile review](../architecture/07-future-architecture.md#127-mobile-information-needs).
 
 The initial page omits full government numbers. For authorized viewers it shows at most the last four digits. POST /Crew/RevealNumber/{id} requires an antiforgery token and repeats the profile authorization check before returning one requested value. The client masks the value again after 15 seconds, when switching identifiers, leaving the tab or closing the panel. The AMS number and SRN have copy controls in browsers that provide clipboard access.
 
@@ -56,6 +56,8 @@ Use employment status for inactive profile restrictions. Do not infer inactivity
 
 ## Remaining sections
 
+The [Contract/Assignments audit](contract-assignments-audit.md) traces the combined tab's legacy data sources, role differences and unresolved decisions.
+
 See the [legacy profile audit](legacy-profile-audit.md) for the differences between Query, Operations and Admin, including additional tabs in the edit and query screens.
 
 These are OLD AMS observations from `Views/Crew/CrewProfile.cshtml`, its action references and related models. Model fields are candidates for review. Their presence does not establish that every field is displayed, editable or available to every viewer.
@@ -71,7 +73,7 @@ These are OLD AMS observations from `Views/Crew/CrewProfile.cshtml`, its action 
 
 ## Profile access by team
 
-Evaluate Query, Operations and Admin separately for all seven sections. A link from a particular screen does not confer permission. Resolve the signed-in account's [crew scope](../authorization/crew-scope.md), check the target record and then authorize each requested action. Apply the same checks to direct URLs, partial views, files and saves.
+Evaluate Query, Operations and Admin separately for all five tabs. A link from a particular screen does not confer permission. Resolve the signed-in account's [crew scope](../authorization/crew-scope.md), check the target record and then authorize each requested action. Apply the same checks to direct URLs, partial views, files and saves.
 
 | Context | OLD AMS evidence | NEW AMS baseline and decisions |
 | --- | --- | --- |

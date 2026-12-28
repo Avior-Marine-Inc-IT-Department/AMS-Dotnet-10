@@ -2,9 +2,13 @@
 
 [Documentation index](../README.md)
 
+[Crew Documents audit](crew-documents-audit.md) · [Verified document schema](../database/schema/crew-documents.md)
+
+[Document alerts and duplicate resolution](document-alerts.md) records the OLD AMS workflow and planned incremental work.
+
 **Classification:** Business module
 
-**Status:** Responsive scoped crew list and read-only Personal Details screen implemented.
+**Status:** The crew list and Personal Details screen are available. The read-only Documents and Contract/Assignments tabs are available to authorized profile viewers.
 
 ## Purpose and responsibilities
 
@@ -16,9 +20,9 @@ Own crew records, their lifecycle and reusable crew retrieval capabilities. Pres
 | --- | --- |
 | Scoped crew list | Implemented |
 | Current and former crew handling | Existing data and policy foundations; dedicated workflows planned |
-| [Crew profiles](crew-profile.md) and record maintenance | Personal details and photo viewing implemented. Other sections and writes pending. |
-| Crew assignments | Planned, coordinated with Planning |
-| Crew contracts | Planned |
+| [Crew profiles](crew-profile.md) and record maintenance | Personal details and photo viewing implemented. Two grouped tabs and writes pending. |
+| [Crew Documents](crew-documents-audit.md#read-only-implementation-boundary) | Scoped browsing, search, attachment preview and download implemented. Alerts and writes pending. |
+| [Contract/Assignments](contract-assignments-audit.md) | Scoped records and file streaming implemented against the [verified schema](../database/schema/contract-assignments.md). Combined tab, preview and download implemented. Planning and writes pending. |
 | Receive recruitment-approved applicants for Crewing approval | Planned |
 
 ## Business rules and workflow

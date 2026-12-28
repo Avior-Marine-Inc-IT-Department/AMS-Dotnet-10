@@ -6,7 +6,21 @@ namespace AviorCrewMgt.Infrastructure.Crewing;
 
 internal static class CrewScopeSql
 {
-    // Both callers alias People as p. Only principal scopes need the contract lookup.
+    // Callers alias People as p. Contract files also need this boundary for unrestricted readers.
+    public const string EffectivePrincipal = """
+        CROSS APPLY (SELECT CASE WHEN p.AviorStatus IN (N'ON-BOARD', N'ASSIGNED')
+            THEN p.PrincipalID ELSE (
+                SELECT TOP (1) c.PrincipalID
+                FROM dbo.CrewContracts c
+                JOIN dbo.CrewAssignments a ON a.CrewAssignmentID = c.CrewAssignmentID
+                    AND a.CrewID = c.CrewID
+                CROSS APPLY (SELECT MAX(d) AS eventDate
+                    FROM (VALUES(a.SignOnDate),(a.SignOffDate)) dates(d)) e
+                WHERE c.CrewID = p.ID AND e.eventDate IS NOT NULL
+                ORDER BY e.eventDate DESC, c.CrewContractID DESC
+            ) END AS EffectivePrincipalID) accessScope
+        """;
+
     public static string Filter(SqlCommand command, CrewListScope scope)
     {
         const string active = "WHERE p.EmploymentStatus = N'ACTIVE' AND p.FleetID IS NOT NULL";
@@ -31,17 +45,7 @@ internal static class CrewScopeSql
                     (object?)selection.FleetId ?? DBNull.Value;
                 var ids = parameters.Count == 0 ? "NULL" : string.Join(",", parameters);
                 return $"""
-                    CROSS APPLY (SELECT CASE WHEN p.AviorStatus IN (N'ON-BOARD', N'ASSIGNED')
-                        THEN p.PrincipalID ELSE (
-                            SELECT TOP (1) c.PrincipalID
-                            FROM dbo.CrewContracts c
-                            JOIN dbo.CrewAssignments a ON a.CrewAssignmentID = c.CrewAssignmentID
-                                AND a.CrewID = c.CrewID
-                            CROSS APPLY (SELECT MAX(d) AS eventDate
-                                FROM (VALUES(a.SignOnDate),(a.SignOffDate)) dates(d)) e
-                            WHERE c.CrewID = p.ID AND e.eventDate IS NOT NULL
-                            ORDER BY e.eventDate DESC, c.CrewContractID DESC
-                        ) END AS EffectivePrincipalID) accessScope
+                    {EffectivePrincipal}
                     {active} AND (@boundaryFleet IS NULL OR p.FleetID = @boundaryFleet)
                         AND accessScope.EffectivePrincipalID IN ({ids})
                     """;

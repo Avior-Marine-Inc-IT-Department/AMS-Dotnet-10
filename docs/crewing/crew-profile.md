@@ -4,11 +4,11 @@
 
 The [verified test schema](../database/schema/crew-profile.md) confirms that Selected and Planned are independent, non-nullable flags with zero defaults.
 
-**Status** — The responsive crew list links to Personal Details. Authorized users can also open [Documents](crew-documents-audit.md#read-only-implementation-boundary). [Contract/Assignments](contract-assignments-audit.md) is also available. All three sections are read-only.
+**Status** — The responsive crew list links to Personal Details. Authorized users can also open [Documents](crew-documents-audit.md#read-only-implementation-boundary). [Contract/Assignments](contract-assignments-audit.md) is also available. Crew History shows earlier assignments with their contracts, other jobs, medical and performance/appraisal records. [Beneficiary/Allotment](beneficiary-allotment-audit.md#read-only-implementation) shows contacts and standing instructions. All five sections are read-only.
 
 ## Responsive viewing
 
-The [crew list](crew-list.md) searches and filters authorized records in SQL. Access administration previews do not link to profiles. The [profile](../../AviorCrewMgt.Web/Views/Crew/Profile.cshtml) groups personal, planning, contact, government and remarks fields in collapsible panels. Two columns become one on smaller screens. The identity header stays visible on larger displays. Sections appear in order as Personal Details, Documents, Contract/Assignments, Beneficiary/Allotment and Crew History. The final two tabs are disabled pending implementation. Switching active sections fetches only the content below the tabs, preserves the identity header and list state, and supports browser Back and Forward. See the [future mobile review](../architecture/07-future-architecture.md#127-mobile-information-needs).
+The [crew list](crew-list.md) searches and filters authorized records in SQL. Access administration previews do not link to profiles. The [profile](../../AviorCrewMgt.Web/Views/Crew/Profile.cshtml) groups personal, planning, contact, government and remarks fields in collapsible panels. Two columns become one on smaller screens. The identity header stays visible on larger displays. Sections appear in order as Personal Details, Documents, Contract/Assignments, Beneficiary/Allotment and Crew History. Switching active sections fetches only the content below the tabs, preserves the identity header and list state, and supports browser Back and Forward. See the [future mobile review](../architecture/07-future-architecture.md#127-mobile-information-needs).
 
 The initial page omits full government numbers. For authorized viewers it shows at most the last four digits. POST /Crew/RevealNumber/{id} requires an antiforgery token and repeats the profile authorization check before returning one requested value. The client masks the value again after 15 seconds, when switching identifiers, leaving the tab or closing the panel. The AMS number and SRN have copy controls in browsers that provide clipboard access.
 
@@ -96,3 +96,20 @@ Test Query alone, Operations alone, combined Operations and Query, Admin without
 Open read-only Personal Details from the crew list. Apply the existing profile policy on each request, including direct links and photo retrieval. Only SuperAdmins may open inactive profiles. Confirm field visibility for government identifiers and section permissions for financial, beneficiary and medical data before exposing them.
 
 Verify authorized access, out-of-scope requests, inactive records, missing photos, unassigned crew, independent planning flags and age immediately before and on a birthday. Trace the remaining partial views and controller queries before finalizing their field lists or write permissions.
+
+## Read-only Crew History
+
+The four tables follow OLD AMS Views/Crew/Edit.cshtml and Views/Query/ProfileView.cshtml. The [history reader](../../AviorCrewMgt.Infrastructure/Crewing/CrewHistoryReader.cs) uses the same crew scope as the profile. The .100 schema check found 21,132 AviorHists, 3,882 CrewEmployHists, 6,268 CrewMedHists and 227 CrewPerfHists.
+
+- Avior Vessel History combines previous contract and assignment data in one table, with expandable details. View Contract opens the shared preview directly from each row with an authorized attachment. Dates use contract start/end where present, falling back to sign-on/off. The current pair is excluded. An AviorHists snapshot can overlay a single period only if the positive legacy key matches the assignment or contract ID, the owner and vessel agree, and the start and end match with a known start. Ambiguous and unmatched snapshots remain independent. Archive-only rows grant no contract file access. Earlier contract permission rules remain unchanged.
+- Other Jobs uses CrewEmployHists, ordered by sign-off date. Medical and Performance/Appraisal read CrewMedHists and CrewPerfHists separately, ordered by issue date.
+- HistoryAttachment streams MedDocFiles or PerfDocFiles only through the requested history row and authorized crew. The category, record ID and file ID are checked together. The presence of nonempty content determines availability. Preview and download share the same scope. The response is private and uncached.
+
+## Five-tab integration check on .100
+
+An isolated Edge host exercised the MVC controllers, rendered views and profile JavaScript against the certificate-checked test database. The host supplied test identity claims and resolved actual directory memberships through the application readers. Interactive login and cookie issuance were outside the check. No changes were made to crew or account data.
+
+- Query, SuperAdmin and fleet Operations each opened all five sections for an in-scope active crew member. The document audit request completed and all four Crew History categories opened.
+- Each section denied a principal outside the selection and a crew member outside the Operations fleet. Only SuperAdmin could open the sampled inactive profile.
+- The initial account display was masked. Query had no eye button and a direct reveal was denied. Admin and Operations received uncached reveal responses. Manual hiding and the 15-second timeout were verified. Missing anti-forgery tokens, mismatched instruction ownership and out-of-fleet reveal requests were rejected.
+- SQL Server negotiated TLS 1.0 despite mandatory encryption and certificate validation. The server protocol warning remains open.

@@ -4,6 +4,8 @@
 
 **Baseline status** — Crew profile tables verified on the shared test database. The wider inventory below is derived from SQL referenced by NEW AMS source code.
 
+The [Beneficiary/Allotment review](beneficiary-allotment.md) covers both the crew and payroll catalogs, with [read-only verification SQL](verify-beneficiary-allotment.sql).
+
 ## Known SQL objects
 
 The [crew profile schema review](crew-profile.md) records the verified mappings and eight differences from the OLD AMS migration snapshot.

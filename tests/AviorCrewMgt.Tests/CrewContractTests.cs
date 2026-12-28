@@ -6,6 +6,39 @@ namespace AviorCrewMgt.Tests;
 public class CrewContractTests
 {
     [Theory]
+    [InlineData("ON-BOARD")]
+    [InlineData("ASSIGNED")]
+    public void Current_and_history_partition_records_without_using_projected_dates(string status)
+    {
+        var source = new Source();
+        var current = source.Assignment with { Id = 20, Status = status, SignOff = new DateOnly(2027, 1, 1) };
+        var signed = source.Contract with { Id = 21, AssignmentId = 20, Status = status };
+        var records = new CrewContractRecords([source.Assignment, current, current with { Id = 15 }],
+            [source.Contract, signed, signed with { Id = 22, Status = "FINISHED CONTRACT" },
+                signed with { Id = 23, AssignmentId = null }]);
+
+        var active = records.Section(false);
+        Assert.Equal(current, Assert.Single(active.Assignments));
+        Assert.Equal(signed, Assert.Single(active.Contracts));
+        var history = records.Section(true);
+        Assert.Equal([10, 15], history.Assignments.Select(a => a.Id));
+        Assert.Equal([11, 22, 23], history.Contracts.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void Vacation_does_not_promote_a_stale_contract_and_assignment_can_stand_alone()
+    {
+        var source = new Source();
+        var records = new CrewContractRecords([source.Assignment], [source.Contract with { Status = "ON-BOARD" }]);
+        Assert.Empty(records.Section(false).Assignments);
+        Assert.Empty(records.Section(false).Contracts);
+        Assert.Single(records.Section(true).Contracts);
+        var assigned = records with { Assignments = [source.Assignment with { Status = "ASSIGNED" }], Contracts = [] };
+        Assert.Single(assigned.Section(false).Assignments);
+        Assert.Empty(assigned.Section(true).Assignments);
+    }
+
+    [Theory]
     [InlineData("Training")]
     [InlineData("Query")]
     public async Task Readers_see_prior_records_but_only_matching_period_files(string role)
@@ -94,6 +127,31 @@ public class CrewContractTests
         }, default);
         Assert.Equal(allowed, invoked);
         return allowed;
+    }
+
+    [Fact]
+    public void Vessel_table_combines_verified_archives_and_keeps_unmatched_entries()
+    {
+        var source = new Source();
+        var contract = source.Contract with
+        {
+            Start = new DateOnly(2025, 1, 1), End = new DateOnly(2025, 3, 1),
+            Placement = source.Contract.Placement with { Vessel = "Sample" }
+        };
+        var archive = new VesselHistory(7, 11, "Sample", null, 1200, null, null, null,
+            contract.Start, contract.End, 2, null, null);
+        var records = new CrewContractRecords([source.Assignment], [contract]);
+        var rows = ServicePeriod.Combine(records, [archive, archive with { LegacyKey = 0 },
+            archive with { Vessel = "Another" }, archive with { End = null }]);
+
+        Assert.Equal(4, rows.Count);
+        var combined = Assert.Single(rows, r => r.Contract != null);
+        Assert.Equal(archive, combined.Archive);
+        Assert.Equal(source.Assignment, combined.Assignment);
+        Assert.All(rows.Where(r => r.Contract == null), r => Assert.Null(r.Assignment));
+        var active = new CrewContractRecords([source.Assignment with { Status = "ON-BOARD" }],
+            [contract with { Status = "ON-BOARD" }]);
+        Assert.Empty(ServicePeriod.Combine(active, [archive]));
     }
 
     private static ContractPlacement Placement(int? fleet, int? principal) =>

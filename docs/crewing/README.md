@@ -20,9 +20,10 @@ Own crew records, their lifecycle and reusable crew retrieval capabilities. Pres
 | --- | --- |
 | Scoped crew list | Implemented |
 | Current and former crew handling | Existing data and policy foundations; dedicated workflows planned |
-| [Crew profiles](crew-profile.md) and record maintenance | Personal details and photo viewing implemented. Two grouped tabs and writes pending. |
+| [Crew profiles](crew-profile.md) and record maintenance | Personal details and photo viewing implemented. All five profile tabs are available. Writes pending. |
 | [Crew Documents](crew-documents-audit.md#read-only-implementation-boundary) | Scoped browsing, search, attachment preview and download implemented. Alerts and writes pending. |
-| [Contract/Assignments](contract-assignments-audit.md) | Scoped records and file streaming implemented against the [verified schema](../database/schema/contract-assignments.md). Combined tab, preview and download implemented. Planning and writes pending. |
+| [Contract/Assignments](contract-assignments-audit.md) | Scoped records and file streaming implemented against the [verified schema](../database/schema/contract-assignments.md). Current period, combined Crew History, preview and download implemented. Planning and writes pending. |
+| [Beneficiary/Allotment](beneficiary-allotment-audit.md) | OLD AMS audit and [.100 schema checks](../database/schema/beneficiary-allotment.md) complete. [Permissions](beneficiary-allotment-audit.md#new-ams-permission-matrix) confirmed. Responsive read-only profile and separate account reveal implemented. Writes pending. |
 | Receive recruitment-approved applicants for Crewing approval | Planned |
 
 ## Business rules and workflow

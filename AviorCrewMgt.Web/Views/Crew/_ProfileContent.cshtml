@@ -1,5 +1,13 @@
 @model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel
-@if (Model.Contracts is { } contracts)
+@if (Model.Benefits is { } benefits)
+{
+    <partial name="_Beneficiaries" model="benefits" />
+}
+else if (Model.History is { } history)
+{
+    <partial name="_History" model="history" />
+}
+else if (Model.Contracts is { } contracts)
 {
     <partial name="_Contracts" model="contracts" />
 }

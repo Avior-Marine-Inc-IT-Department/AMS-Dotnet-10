@@ -15,7 +15,10 @@
                     @if (field.RevealKey != null)
                     {
                         <button type="button" class="reveal-id" value="@field.RevealKey"
-                                aria-label="Show @field.Label" hidden>Show</button>
+                                aria-label="Show @field.Label" hidden>
+                            <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#preview"></use></svg>
+                            <span class="reveal-text">Show</span>
+                        </button>
                     }
                 </dd>
             </div>

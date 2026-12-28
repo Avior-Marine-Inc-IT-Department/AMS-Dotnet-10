@@ -1,0 +1,120 @@
+@using System.Globalization
+@model AviorCrewMgt.Web.ViewModels.CrewHistoryViewModel
+@{
+    string Date(DateOnly? date) => date?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—";
+    var categories = new[] {
+        ("vessels", "Avior Vessel History", Model.Periods.Count),
+        ("jobs", "Other Jobs", Model.Jobs.Count),
+        ("medical", "Medical", Model.Documents.Count(d => !d.Performance)),
+        ("performance", "Performance/Appraisal", Model.Documents.Count(d => d.Performance))
+    };
+}
+<section class="contracts crew-history" data-section="history" aria-label="Crew history">
+    <div class="history-filter" role="group" aria-label="History category">
+        @foreach (var (key, label, count) in categories)
+        {
+            <button type="button" aria-controls="history-@key" aria-pressed="@(key == "vessels" ? "true" : "false")">@label <span>@count</span></button>
+        }
+    </div>
+    <div class="history-scroll" id="history-vessels" tabindex="0" role="region" aria-label="Avior vessel history">
+        <table>
+            <thead><tr><th>Vessel / Type</th><th>GRT</th><th>Rank</th><th>Principal / Fleet</th><th>Start</th><th>End</th><th>Months</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead>
+            <tbody>
+            @for (int i = 0; i < Model.Periods.Count; i++)
+            {
+                var row = Model.Periods[i];
+                var h = row.Archive;
+                var c = row.Contract;
+                var a = row.Assignment;
+                var vessel = h?.Vessel ?? a?.Placement.Vessel ?? c?.Placement.Vessel ?? "—";
+                <tr>
+                    <th scope="row">@vessel<small>@h?.Type</small></th>
+                    <td>@(h?.Grt?.ToString() ?? "—")</td>
+                    <td>@(h?.Rank ?? a?.Placement.Rank ?? c?.Placement.Rank ?? "—")</td>
+                    <td>@(h?.Principal ?? a?.Placement.Principal ?? c?.Placement.Principal ?? "—")<small>@(h?.Fleet ?? a?.Placement.Fleet ?? c?.Placement.Fleet)</small></td>
+                    <td>@Date(row.Start)</td><td>@Date(row.End)</td>
+                    <td>@((h?.Months ?? c?.DurationMonths)?.ToString() ?? "—")</td>
+                    <td>@(h?.Status ?? c?.Status ?? a?.Status ?? "—")</td>
+                    <td>@(h?.Remarks ?? c?.Remarks ?? "—")</td>
+                    <td>
+                        @if (c != null)
+                        {
+                            @for (var index = 0; index < c.Files.Count; index++)
+                            {
+                                var file = c.Files[index];
+                                var title = $"Contract · {vessel} · {Date(row.Start)}";
+                                <a class="doc-preview view-contract" data-title="@title"
+                                   asp-action="ContractAttachment" asp-route-id="@c.CrewId" asp-route-contractId="@c.Id" asp-route-fileId="@file.Id">View Contract@(c.Files.Count > 1 ? $" {index + 1}" : "")</a>
+                                <a hidden download asp-action="ContractAttachment" asp-route-id="@c.CrewId" asp-route-contractId="@c.Id"
+                                   asp-route-fileId="@file.Id" asp-route-download="true">Download</a>
+                            }
+                        }
+                        @if (a != null || c != null)
+                        {
+                            <button type="button" aria-expanded="false" aria-controls="service-@i" aria-label="Details for @vessel @Date(row.Start)">Details</button>
+                        }
+                        else { <small>Archive</small> }
+                    </td>
+                </tr>
+                @if (a != null || c != null)
+                {
+                    <tr id="service-@i" hidden><td colspan="10" class="period"><partial name="_Period" model="row" /></td></tr>
+                }
+            }
+            @if (Model.Periods.Count == 0) { <tr><td colspan="10">No previous vessel service recorded.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="history-scroll" id="history-jobs" hidden tabindex="0" role="region" aria-label="Other jobs">
+        <table>
+            <thead><tr><th>Vessel / Type</th><th>GRT</th><th>Rank</th><th>Sign-on</th><th>Sign-off</th><th>Months</th><th>Manning agency</th><th>Principal</th><th>Reason</th></tr></thead>
+            <tbody>
+            @foreach (var j in Model.Jobs)
+            {
+                <tr>
+                    <th scope="row">@(j.Vessel ?? "—")<small>@j.Type</small><small>@j.Flag</small></th>
+                    <td>@j.Grt
+                        @if (j.Engine != null || j.Power != null) { <small>Engine: @j.Engine @j.Power</small> }
+                    </td><td>@j.Rank</td><td>@Date(j.SignOn)</td><td>@Date(j.SignOff)</td>
+                    <td>@j.Months</td><td>@j.Agency</td><td>@j.Principal
+                        @if (j.Route != null) { <small>Route: @j.Route</small> }
+                    </td><td>@j.Reason</td>
+                </tr>
+            }
+            @if (Model.Jobs.Count == 0) { <tr><td colspan="9">No other jobs recorded.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    @foreach (var (key, label, count) in categories.Skip(2))
+    {
+        <div class="history-scroll" id="history-@key" hidden tabindex="0" role="region" aria-label="@label">
+            <table>
+                <thead><tr><th>Type</th><th>Document number</th><th>Issue date</th><th>Expiry date</th><th>Remarks</th><th>Attachments</th></tr></thead>
+                <tbody>
+                @foreach (var d in Model.Documents.Where(d => d.Performance == (key == "performance")))
+                {
+                    <tr>
+                        <th scope="row">@(d.Type ?? "—")</th><td>@(d.Number ?? "—")</td>
+                        <td>@Date(d.Issued)</td><td>@Date(d.Expires)</td><td>@(d.Remarks ?? "—")</td>
+                        <td>
+                            @if (d.Files.Count == 0) { <small>None</small> }
+                            @foreach (var f in d.Files)
+                            {
+                                var title = $"{d.Type ?? label} · {Date(d.Issued)}";
+                                <div class="history-links">
+                                    <a class="doc-preview" data-title="@title" aria-label="Preview @title" asp-action="HistoryAttachment"
+                                       asp-route-id="@d.CrewId" asp-route-performance="@d.Performance" asp-route-recordId="@d.Id" asp-route-fileId="@f.Id">Preview</a>
+                                    <a download aria-label="Download @title" asp-action="HistoryAttachment" asp-route-download="true"
+                                       asp-route-id="@d.CrewId" asp-route-performance="@d.Performance" asp-route-recordId="@d.Id" asp-route-fileId="@f.Id">Download</a>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (count == 0) { <tr><td colspan="6">No records.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    }
+    <partial name="_FileViewer" />
+</section>

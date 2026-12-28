@@ -31,6 +31,10 @@ builder.Services.AddScoped<ICrewDocumentReader, CrewDocumentReader>();
 builder.Services.AddScoped<CrewDocumentService>();
 builder.Services.AddScoped<ICrewContractReader, CrewContractReader>();
 builder.Services.AddScoped<CrewContractService>();
+builder.Services.AddScoped<ICrewHistoryReader, CrewHistoryReader>();
+builder.Services.AddScoped<CrewHistoryService>();
+builder.Services.AddScoped<ICrewBeneficiaryReader, CrewBeneficiaryReader>();
+builder.Services.AddScoped<CrewBeneficiaryService>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

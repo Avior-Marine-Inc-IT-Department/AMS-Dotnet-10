@@ -170,3 +170,27 @@
     .crew-fields dt { font-size: .84rem; }
     .crew summary { font-size: .95rem; }
 }
+
+#beneficiaries h2 { display: flex; align-items: center; gap: .6rem; color: var(--avior-blue); font-size: 1rem; margin: 0; }
+#beneficiaries h2 span { background: var(--wash); border-radius: 1rem; font-size: .82rem; padding: .18rem .6rem; }
+.reveal-id:not([hidden]) { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; }
+.reveal-id[aria-busy] { cursor: progress; }
+
+#beneficiaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+#beneficiaries > * { min-width: 0; }
+.benefit-toolbar, .bank-number { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.benefit-toolbar { justify-content: space-between; margin-bottom: .65rem; }
+.benefit-toolbar button, .view-contract {
+    background: var(--avior-blue); color: white; font-weight: 600; font-size: .86rem;
+    padding: .65rem .9rem; border-radius: .6rem; white-space: nowrap;
+}
+.view-contract { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; margin: .2rem .35rem .2rem 0; }
+.view-contract:hover { color: white; text-decoration: underline; }
+#beneficiaries button:disabled { opacity: .62; cursor: not-allowed; }
+#beneficiaries .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#beneficiaries tbody :is(th,td) { vertical-align: top; padding-block: .95rem; }
+#beneficiaries tbody small { margin-top: .2rem; }
+#beneficiaries tbody th { min-width: 10rem; }
+#beneficiaries .bank-number { min-width: 11rem; margin-top: .15rem; white-space: nowrap; }
+#beneficiaries .reveal-id { padding: .35rem; color: var(--avior-blue); }
+@media print { #accounts .bank-number, #beneficiaries button { display: none; } }

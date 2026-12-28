@@ -4,6 +4,11 @@ using AviorCrewMgt.Application.Crewing;
 
 public static class CrewProfileAccess
 {
+    // Only an Operations assignment supplies a fleet boundary to a principal scope.
+    public static bool CanRevealAllotmentAccount(CrewListScope scope) => scope is
+        CrewListScope.AllCrew or CrewListScope.ActiveCrewInFleet { FleetId: > 0 } or
+        CrewListScope.ForPrincipals { Selection.FleetId: > 0 };
+
     public static bool CanReadGovernmentNumbers(CrewListScope scope) => scope is CrewListScope.AllCrew;
 
     public static bool CanRead(CrewListScope? scope, CrewProfileTarget target)

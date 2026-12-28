@@ -16,7 +16,27 @@ public sealed record CrewContract(int Id, int CrewId, int? AssignmentId, Contrac
     public bool IsPlaceholder => string.Equals(Status?.Trim(), "NO CONTRACT", StringComparison.OrdinalIgnoreCase);
 }
 
-public sealed record CrewContractRecords(IReadOnlyList<CrewAssignment> Assignments, IReadOnlyList<CrewContract> Contracts);
+public sealed record CrewContractRecords(IReadOnlyList<CrewAssignment> Assignments, IReadOnlyList<CrewContract> Contracts)
+{
+    public CrewContractSection Section(bool history)
+    {
+        // Projected sign-off dates are already populated while on board.
+        var current = Assignments.Where(a => a.Status?.Trim().ToUpperInvariant() is "ASSIGNED" or "ON-BOARD")
+            .MaxBy(a => a.Id);
+        var contract = current is null ? null : Contracts
+            .Where(c => c.AssignmentId == current.Id && c.CrewId == current.CrewId &&
+                !string.Equals(c.Status?.Trim(), "FINISHED CONTRACT", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(c => c.IsPlaceholder).ThenByDescending(c => c.Id).FirstOrDefault();
+
+        return history
+            ? new(true, Assignments.Where(a => a.Id != current?.Id).ToArray(),
+                Contracts.Where(c => c.Id != contract?.Id).ToArray())
+            : new(false, current is null ? [] : [current], contract is null ? [] : [contract]);
+    }
+}
+
+public sealed record CrewContractSection(bool IsHistory, IReadOnlyList<CrewAssignment> Assignments,
+    IReadOnlyList<CrewContract> Contracts);
 
 public sealed record ContractAttachment(CrewContract Contract, CrewAssignment Assignment, CrewDocumentFile File);
 

@@ -1,0 +1,72 @@
+@using System.Globalization
+@model AviorCrewMgt.Application.Crewing.ServicePeriod
+@{
+    var a = Model.Assignment;
+    var placement = a?.Placement ?? Model.Contract!.Placement;
+    var icons = Url.Content("~/images/navigation.svg");
+    string Date(DateOnly? date) => date?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—";
+}
+@if (a != null)
+{
+    <div class="period-body">
+        <h3>Assignment</h3>
+        <dl>
+            <div><dt>Fleet</dt><dd>@(placement.Fleet ?? "—")</dd></div>
+            <div><dt>Principal</dt><dd>@(placement.Principal ?? "—")</dd></div>
+            <div><dt>Rank</dt><dd>@(placement.Rank ?? "—")</dd></div>
+            <div><dt>Sea time</dt><dd>@a.SeaDays days</dd></div>
+            <div><dt>Departure</dt><dd>@Date(a.Departure)</dd><small>@(a.DepartureConfirmed ? "Confirmed" : "Unconfirmed")</small></div>
+            <div><dt>Sign-on</dt><dd>@Date(a.SignOn)</dd></div>
+            <div><dt>Sign-off</dt><dd>@Date(a.SignOff)</dd></div>
+            <div><dt>Arrival</dt><dd>@Date(a.Arrival)</dd><small>@(a.ArrivalConfirmed ? "Confirmed" : "Unconfirmed")</small></div>
+        </dl>
+    </div>
+}
+@if (Model.Contract is null)
+{
+    <p class="period-body">No linked contract.</p>
+}
+else if (Model.Contract is { } c)
+{
+    <div class="period-body">
+        <h3>Contract <b>@(c.Status ?? "Unknown")</b></h3>
+        @if (c.IsPlaceholder)
+        {
+            <p>No contract has been established for this period.</p>
+        }
+        else
+        {
+            <dl>
+                <div><dt>Vessel</dt><dd>@(c.Placement.Vessel ?? "—")</dd></div>
+                <div><dt>Fleet</dt><dd>@(c.Placement.Fleet ?? "—")</dd></div>
+                <div><dt>Principal</dt><dd>@(c.Placement.Principal ?? "—")</dd></div>
+                <div><dt>Rank</dt><dd>@(c.Placement.Rank ?? "—")</dd></div>
+                <div><dt>Date signed</dt><dd>@Date(c.Signed)</dd></div>
+                <div><dt>Contract start</dt><dd>@Date(c.Start)</dd></div>
+                <div><dt>Contract end</dt><dd>@Date(c.End)</dd></div>
+                <div><dt>Duration</dt><dd>@(c.DurationMonths == 1 ? "1 month" : c.DurationMonths > 0 ? $"{c.DurationMonths} months" : "—")</dd></div>
+                <div class="contract-notes"><dt>Remarks</dt><dd>@(c.Remarks ?? "—")</dd></div>
+            </dl>
+            @if (c.Files.Count == 0)
+            {
+                <small>No attachment available to view.</small>
+            }
+            @for (var i = 0; i < c.Files.Count; i++)
+            {
+                var file = c.Files[i];
+                var title = $"Contract · {c.Placement.Vessel} · {Date(c.Start)} · File {i + 1}";
+                <div class="contract-file">
+                    <span>Signed contract @(c.Files.Count > 1 ? (i + 1).ToString() : "")</span>
+                    <a class="doc-preview" data-title="@title" aria-label="Preview @title"
+                       asp-action="ContractAttachment" asp-route-id="@c.CrewId" asp-route-contractId="@c.Id" asp-route-fileId="@file.Id">
+                        <svg aria-hidden="true"><use href="@icons#preview"></use></svg>Preview
+                    </a>
+                    <a download aria-label="Download @title" asp-action="ContractAttachment" asp-route-id="@c.CrewId"
+                       asp-route-contractId="@c.Id" asp-route-fileId="@file.Id" asp-route-download="true">
+                        <svg aria-hidden="true"><use href="@icons#download"></use></svg>Download
+                    </a>
+                </div>
+            }
+        }
+    </div>
+}

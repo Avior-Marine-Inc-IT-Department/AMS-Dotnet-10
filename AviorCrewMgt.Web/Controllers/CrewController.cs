@@ -13,18 +13,37 @@ namespace AviorCrewMgt.Web.Controllers;
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CrewController(CrewListService crewList, CrewProfileService profiles,
-    IDataProtectionProvider protection, CrewDocumentService documentService, CrewContractService contractService) : Controller
+    IDataProtectionProvider protection, CrewDocumentService documentService, CrewContractService contractService,
+    CrewHistoryService historyService, CrewBeneficiaryService beneficiaryService) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Profile(int id, string? state, bool documents, bool contracts, CancellationToken ct)
+    public async Task<IActionResult> Profile(int id, string? state, bool documents, bool contracts, bool history,
+        bool beneficiaries, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Forbid();
         var sectionOnly = Request.Headers["X-Profile-Section"] == "1";
-        if (documents && contracts) return BadRequest();
-        var periods = contracts ? await contractService.GetForUserAsync(userId, id, ct) : null;
-        if (contracts && periods is null) return NotFound();
-        if (sectionOnly && periods is not null) return PartialView("_Contracts", periods);
+        if (new[] { documents, contracts, history, beneficiaries }.Count(selected => selected) > 1) return BadRequest();
+        BeneficiaryViewModel? benefits = null;
+        if (beneficiaries)
+        {
+            var data = await beneficiaryService.GetForUserAsync(userId, id, ct);
+            if (data == null) return NotFound();
+            benefits = new(id, data, DateOnly.FromDateTime(DateTime.Today));
+            if (sectionOnly) return PartialView("_Beneficiaries", benefits);
+        }
+        var periods = contracts || history ? await contractService.GetForUserAsync(userId, id, ct) : null;
+        if ((contracts || history) && periods is null) return NotFound();
+        CrewHistoryViewModel? timeline = null;
+        if (history)
+        {
+            var archive = await historyService.GetForUserAsync(userId, id, ct);
+            if (archive == null) return NotFound();
+            timeline = new(ServicePeriod.Combine(periods!, archive.Vessels), archive.Jobs, archive.Documents);
+            if (sectionOnly) return PartialView("_History", timeline);
+        }
+        var current = contracts ? periods!.Section(false) : null;
+        if (sectionOnly && current != null) return PartialView("_Contracts", current);
 
         var records = documents ? await documentService.GetForUserAsync(userId, id, ct) : null;
         if (documents && records is null) return NotFound();
@@ -36,8 +55,10 @@ public sealed class CrewController(CrewListService crewList, CrewProfileService 
         ViewData["ListState"] = state;
         var model = new CrewProfileViewModel(profile, DateOnly.FromDateTime(DateTime.Today))
         {
+            Benefits = benefits,
             Documents = records,
-            Contracts = periods
+            Contracts = current,
+            History = timeline
         };
         return sectionOnly ? PartialView("_ProfileContent", model) : View(model);
     }
@@ -55,6 +76,17 @@ public sealed class CrewController(CrewListService crewList, CrewProfileService 
             a.Actor,
             Date = a.Accessed.ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture)
         }));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> HistoryAttachment(int id, bool performance, int recordId, int fileId,
+        bool download, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        var found = await historyService.ReadFileForUserAsync(userId, id, performance, recordId, fileId,
+            (file, stream, token) => DocumentResponse.WriteAsync(Response, file, stream, download, token), ct);
+        return found ? new EmptyResult() : NotFound();
     }
 
     [HttpGet]
@@ -77,6 +109,15 @@ public sealed class CrewController(CrewListService crewList, CrewProfileService 
         var found = await documentService.ReadFileForUserAsync(userId, id, documentId, fileId,
             (file, stream, token) => DocumentResponse.WriteAsync(Response, file, stream, download, token), ct);
         return found ? new EmptyResult() : NotFound();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevealAccount(int id, [FromForm] int instructionId, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
+        var number = await beneficiaryService.RevealAccountForUserAsync(userId, id, instructionId, ct);
+        return number == null ? NotFound() : Json(number);
     }
 
     [HttpPost, ValidateAntiForgeryToken]

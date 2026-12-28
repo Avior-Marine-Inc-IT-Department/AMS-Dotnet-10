@@ -43,14 +43,15 @@ if (navigator.clipboard?.writeText) {
     }
 }
 
-function setupPersonal(signal) {
-    const government = document.getElementById("government");
-    if (!government) return;
+function setupReveals(signal) {
+    const form = panel.querySelector("#government, #accounts");
+    if (!form) return;
+    const bank = form.id === "accounts";
     let hideCurrent;
-    for (const button of government.querySelectorAll(".reveal-id")) {
+    for (const button of form.querySelectorAll(".reveal-id")) {
         const output = button.previousElementSibling;
         const mask = output.textContent;
-        const label = button.closest("div").querySelector("dt").textContent;
+        const label = bank ? "Account number" : button.closest("div").querySelector("dt").textContent.trim();
         button.hidden = false;
         button.addEventListener("click", async () => {
             if (button.hasAttribute("aria-busy")) return;
@@ -65,16 +66,16 @@ function setupPersonal(signal) {
                 clearTimeout(timeout);
                 output.textContent = mask;
                 button.removeAttribute("aria-busy");
-                button.textContent = "Show";
+                button.querySelector(".reveal-text").textContent = "Show";
                 button.setAttribute("aria-label", "Show " + label);
                 hideCurrent = null;
             };
 
             button.setAttribute("aria-busy", "true");
-            const data = new FormData(government);
-            data.set("field", button.value);
+            const data = new FormData(form);
+            data.set(bank ? "instructionId" : "field", button.value);
             try {
-                const response = await fetch(government.action, {
+                const response = await fetch(form.action, {
                     method: "POST", body: data, signal: request.signal, redirect: "error", cache: "no-store"
                 });
                 if (!response.ok) throw new Error();
@@ -82,7 +83,7 @@ function setupPersonal(signal) {
                 if (request.signal.aborted) return;
                 output.textContent = value;
                 button.removeAttribute("aria-busy");
-                button.textContent = "Hide";
+                button.querySelector(".reveal-text").textContent = "Hide";
                 button.setAttribute("aria-label", "Hide " + label);
                 timeout = setTimeout(hideCurrent, 15000);
             } catch {
@@ -92,7 +93,7 @@ function setupPersonal(signal) {
             }
         });
     }
-    government.querySelector("details").addEventListener("toggle", event => {
+    for (const card of form.querySelectorAll("details")) card.addEventListener("toggle", event => {
         if (!event.target.open) hideCurrent?.();
     });
     document.addEventListener("visibilitychange", () => {
@@ -113,14 +114,33 @@ function setupSection() {
     lifetime = new AbortController();
     const documents = panel.querySelector(".documents");
     const contracts = panel.querySelector(".contracts");
-    const current = links[contracts ? 2 : documents ? 1 : 0];
+    const section = panel.querySelector("[data-section]")?.dataset.section ?? (documents ? "documents" : null);
+    const current = section ? links.find(link => new URL(link.href).searchParams.has(section)) : links[0];
     for (const link of links) link.removeAttribute("aria-current");
     current.setAttribute("aria-current", "page");
     picker.querySelector("summary").firstChild.textContent = current.textContent + " ";
     for (const link of picker.querySelectorAll("a")) link.hidden = link.href === current.href;
     if (documents) setupDocuments(documents, lifetime.signal);
-    else if (contracts) setupPreview(contracts, lifetime.signal);
-    else setupPersonal(lifetime.signal);
+    else if (contracts) {
+        setupPreview(contracts, lifetime.signal);
+        const filters = contracts.querySelectorAll(".history-filter button");
+        for (const filter of filters) {
+            filter.addEventListener("click", () => {
+                for (const button of filters) {
+                    button.setAttribute("aria-pressed", String(button === filter));
+                    document.getElementById(button.getAttribute("aria-controls")).hidden = button !== filter;
+                }
+            }, { signal: lifetime.signal });
+        }
+        for (const button of contracts.querySelectorAll("button[aria-expanded]")) {
+            button.addEventListener("click", () => {
+                const row = document.getElementById(button.getAttribute("aria-controls"));
+                row.hidden = !row.hidden;
+                button.setAttribute("aria-expanded", String(!row.hidden));
+            }, { signal: lifetime.signal });
+        }
+    }
+    else setupReveals(lifetime.signal);
 }
 
 async function switchSection(url, push) {
@@ -140,7 +160,7 @@ async function switchSection(url, push) {
         const fragment = document.createElement("template");
         fragment.innerHTML = await response.text();
         if (signal.aborted) return;
-        if (!fragment.content.firstElementChild?.matches(".documents, .contracts, #personal")) throw new Error();
+        if (!fragment.content.firstElementChild?.matches(".documents, .contracts, #personal, #beneficiaries")) throw new Error();
         lifetime.abort();
         panel.replaceChildren(fragment.content);
         if (push && url !== location.href) history.pushState(null, "", url);

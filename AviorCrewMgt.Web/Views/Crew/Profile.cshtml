@@ -1,13 +1,18 @@
 @model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel
 @{
     ViewData["Title"] = "Crew profile";
-    string[] planned = ["Beneficiary/Allotment", "Crew History"];
     bool showDocuments = Model.Documents is not null;
     var personalUrl = Url.Action("Profile", new { id = Model.Id, state = ViewData["ListState"] });
     var documentsUrl = Url.Action("Profile", new { id = Model.Id, documents = true, state = ViewData["ListState"] });
     var contractsUrl = Url.Action("Profile", new { id = Model.Id, contracts = true, state = ViewData["ListState"] });
-    var sections = new[] { ("Personal Details", personalUrl), ("Documents", documentsUrl), ("Contract/Assignments", contractsUrl) };
-    var active = Model.Contracts != null ? contractsUrl : showDocuments ? documentsUrl : personalUrl;
+    var benefitsUrl = Url.Action("Profile", new { id = Model.Id, beneficiaries = true, state = ViewData["ListState"] });
+    var historyUrl = Url.Action("Profile", new { id = Model.Id, history = true, state = ViewData["ListState"] });
+    var sections = new (string Label, string? Url)[] {
+        ("Personal Details", personalUrl), ("Documents", documentsUrl), ("Contract/Assignments", contractsUrl),
+        ("Beneficiary/Allotment", benefitsUrl), ("Crew History", historyUrl)
+    };
+    var active = Model.History != null ? historyUrl : Model.Contracts != null ? contractsUrl
+        : Model.Benefits != null ? benefitsUrl : showDocuments ? documentsUrl : personalUrl;
     var icons = Url.Content("~/images/navigation.svg");
 }
 @section Styles {
@@ -74,22 +79,28 @@
         <div class="profile-tabs">
             @foreach (var (label, url) in sections)
             {
-                <a href="@url" aria-current="@(url == active ? "page" : null)">@label</a>
-            }
-            @foreach (var label in planned)
-            {
-                <span aria-disabled="true" title="Planned section">@label</span>
+                if (url is null)
+                {
+                    <span aria-disabled="true" title="Planned section">@label</span>
+                }
+                else
+                {
+                    <a href="@url" aria-current="@(url == active ? "page" : null)">@label</a>
+                }
             }
         </div>
         <details class="section-picker">
-            <summary>@(sections.First(s => s.Item2 == active).Item1) <svg aria-hidden="true"><use href="@icons#down"></use></svg></summary>
+            <summary>@(sections.First(s => s.Url == active).Label) <svg aria-hidden="true"><use href="@icons#down"></use></svg></summary>
             @foreach (var (label, url) in sections)
             {
-                <a href="@url" hidden="@(url == active)">@label</a>
-            }
-            @foreach (var label in planned)
-            {
-                <span aria-disabled="true">@label <small>Planned</small></span>
+                if (url is null)
+                {
+                    <span aria-disabled="true">@label <small>Planned</small></span>
+                }
+                else
+                {
+                    <a href="@url" hidden="@(url == active)">@label</a>
+                }
             }
         </details>
     </nav>

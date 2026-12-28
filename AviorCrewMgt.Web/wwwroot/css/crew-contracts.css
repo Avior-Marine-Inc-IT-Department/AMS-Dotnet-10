@@ -1,9 +1,8 @@
 .contracts { display: grid; gap: .85rem; grid-template-columns: minmax(0,1fr); }
-.contracts header, .period h3, .contract-file, .contract-file a {
+.period h3, .contract-file, .contract-file a {
     display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
 }
-.contracts header { justify-content: space-between; padding-inline: .5rem; color: var(--muted); font-size: .88rem; }
-.contracts h2, .period h3, .contracts .doc-viewer h2 { color: var(--avior-blue); font-size: 1rem; font-weight: 700; margin: 0; }
+.period h3, .contracts .doc-viewer h2 { color: var(--avior-blue); font-size: 1rem; font-weight: 700; margin: 0; }
 .period summary strong { flex: 1; }
 .period summary span, .period small { font-size: .84rem; color: var(--muted); font-weight: 450; }
 .period b { font-size: .75rem; color: var(--avior-blue); background: #e2ebfc; border-radius: .45rem; padding: .3rem .55rem; }
@@ -28,4 +27,32 @@
 }
 @container (max-width: 24rem) {
     .contract-file a { flex: 1 1 100%; justify-content: center; }
+}
+
+.history-filter, .history-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.history-filter button, .history-scroll button {
+    background: white; color: var(--avior-blue); border: 1px solid var(--rule);
+    padding: .55rem .85rem; min-height: 44px; font: inherit; font-size: .88rem;
+    font-weight: 600; border-radius: .65rem; cursor: pointer;
+}
+.history-filter span { margin-left: .3rem; font-variant-numeric: tabular-nums; }
+.history-filter button:hover, .history-scroll button:hover { border-color: var(--avior-blue); }
+.history-filter [aria-pressed="true"], .history-scroll [aria-expanded="true"] {
+    background: var(--avior-blue); color: white;
+}
+.history-scroll { overflow-x: auto; border-radius: .85rem; border: 1px solid var(--rule); background: white; }
+.history-scroll table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.history-scroll :is(th,td) { padding: .7rem; text-align: left; border-bottom: 1px solid var(--rule); }
+.history-scroll th { color: var(--avior-blue); font-weight: 600; }
+.history-scroll thead { background: #f4f7fc; white-space: nowrap; }
+.history-scroll tbody tr:hover { background: #f9fbff; }
+.history-scroll :is(td,th):not(.period) { max-width: 22rem; overflow-wrap: break-word; }
+.history-scroll small { display: block; color: var(--muted); font-weight: 400; }
+.history-scroll td.period { padding: 0; background: #f8faff; }
+.history-links a { color: var(--avior-blue); padding-block: .75rem; }
+@container (max-width: 42rem) {
+    .history-filter { display: grid; grid-template-columns: 1fr 1fr; }
+    .history-filter button { padding: .35rem; font-size: .8rem; overflow-wrap: anywhere; }
+    .history-scroll table { min-width: 52rem; }
+    .history-scroll .period-body { position: sticky; left: 0; width: 92cqw; }
 }

@@ -1,0 +1,103 @@
+@using System.Globalization
+@using static AviorCrewMgt.Web.ViewModels.BeneficiaryViewModel
+@model AviorCrewMgt.Web.ViewModels.BeneficiaryViewModel
+@{
+    string Value(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    const string pending = "Read-only profile. Adding and editing are not available yet.";
+}
+<div id="beneficiaries" data-section="beneficiaries">
+    <section aria-labelledby="beneficiary-title">
+        <div class="benefit-toolbar">
+            <h2 id="beneficiary-title">Beneficiaries <span>@Model.Beneficiaries.Count</span></h2>
+            @if (Model.CanReveal)
+            {
+                <button type="button" disabled title="@pending">Add Beneficiary</button>
+            }
+        </div>
+        <div class="history-scroll" tabindex="0" role="region" aria-labelledby="beneficiary-title">
+            <table aria-labelledby="beneficiary-title">
+                <thead>
+                    <tr>
+                        <th>Name / Relationship</th><th>Birth date / Age</th><th>Gender</th>
+                        <th>Contact / Address</th><th>OWWA</th><th>PhilHealth</th><th>Emergency contact</th>
+                        @if (Model.CanReveal) { <th>Actions</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var b in Model.Beneficiaries)
+                {
+                    <tr>
+                        <th scope="row">@Value(Name(b))<small>@Value(b.Relationship)</small></th>
+                        <td>@(b.BirthDate?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")<small>Age @Model.Age(b)</small></td>
+                        <td>@Value(b.Sex)</td>
+                        <td>@Value(b.ContactNumber)<small>@b.Address</small></td>
+                        <td>@(b.ForOwwa ? "Yes" : "No")</td>
+                        <td>@(b.ForPhilHealth ? "Yes" : "No")</td>
+                        <td>@Value(b.Contact.Name)<small>@b.Contact.Relationship</small><small>@b.Contact.Mobile</small><small>@b.Contact.Address</small></td>
+                        @if (Model.CanReveal) { <td><button type="button" disabled title="@pending">Edit</button></td> }
+                    </tr>
+                }
+                @if (Model.Beneficiaries.Count == 0)
+                {
+                    <tr><td colspan="@(Model.CanReveal ? 8 : 7)">No beneficiaries recorded.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <form id="accounts" aria-labelledby="allotment-title" asp-action="RevealAccount" asp-route-id="@Model.CrewId"
+          method="post" asp-antiforgery="@Model.CanReveal">
+        <div class="benefit-toolbar">
+            <h2 id="allotment-title">Allotments (USD) <span>@Model.Instructions.Count</span></h2>
+            @if (Model.CanReveal)
+            {
+                <button type="button" disabled title="@pending">Add Allotment</button>
+            }
+        </div>
+        <div class="history-scroll" tabindex="0" role="region" aria-labelledby="allotment-title">
+            <table aria-labelledby="allotment-title">
+                <thead>
+                    <tr>
+                        <th>Allottee / Relationship</th><th>Contact / Address</th><th>Bank / Account number</th><th>Type</th>
+                        <th class="money">Regular</th><th class="money">Extra</th><th class="money">Emergency</th>
+                        @if (Model.ShowSpecial) { <th class="money">Special allowance</th> }
+                        <th class="money">Legacy amount</th>
+                        @if (Model.CanReveal) { <th>Actions</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var i in Model.Instructions)
+                {
+                    <tr>
+                        <th scope="row">@Value(i.Recipient)<small>@Value(i.Relationship)</small></th>
+                        <td>@Value(i.ContactNumber)<small>@i.Address</small></td>
+                        <td>
+                            @Value(i.Bank)
+                            <div class="bank-number">
+                                <span>@(i.HasAccount ? "•••• ••••" : "—")</span>
+                                @if (Model.CanReveal && i.HasAccount)
+                                {
+                                    <button type="button" class="reveal-id" value="@i.Id" aria-label="Show Account number" hidden>
+                                        <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#preview"></use></svg>
+                                        <span class="reveal-text">Show</span>
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                        <td>@Value(i.Type)</td>
+                        <td class="money">@Money(i.Regular)</td><td class="money">@Money(i.Extra)</td>
+                        <td class="money">@Money(i.Emergency)</td>
+                        @if (Model.ShowSpecial) { <td class="money">@Money(i.SpecialAllowance)</td> }
+                        <td class="money">@Money(i.LegacyAmount)</td>
+                        @if (Model.CanReveal) { <td><button type="button" disabled title="@pending">Edit</button></td> }
+                    </tr>
+                }
+                @if (Model.Instructions.Count == 0)
+                {
+                    <tr><td colspan="@(8 + (Model.CanReveal ? 1 : 0) + (Model.ShowSpecial ? 1 : 0))">No allotment instructions recorded.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>

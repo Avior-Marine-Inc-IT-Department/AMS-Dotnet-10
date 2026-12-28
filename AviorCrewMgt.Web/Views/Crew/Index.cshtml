@@ -1,45 +1,166 @@
-@model IReadOnlyList<AviorCrewMgt.Web.ViewModels.CrewListItemViewModel>
-
+@model AviorCrewMgt.Application.Crewing.CrewListPage
 @{
-    ViewData["Title"] = "Crew";
+    ViewData["Title"] = "Crew list";
+    var preview = ViewData.ContainsKey("PreviewUser");
+    var previewId = ViewData["PreviewId"] as string;
+    var q = Model.Query;
+    var start = (q.Page - 1) * q.Size;
+    var filters = new (string Field, string Label, string? Value)[] {
+        ("Fleet", "Fleet", q.Fleet?.ToString()), ("Principal", "Principal", q.Principal?.ToString()),
+        ("Vessel", "Vessel", q.Vessel?.ToString()), ("Rank", "Rank", q.Rank?.ToString()),
+        ("Status", "Avior status", q.Status), ("Employment", "Employment", q.Employment)
+    };
+    var sorts = new (string Key, string Label)[] {
+        ("Name","Surname A–Z"), ("Descending","Surname Z–A"), ("First","First name"),
+        ("Rank","Rank"), ("Principal","Principal"), ("Status","Avior status"), ("Alerts","Most alerts")
+    };
+    var state = ViewData["ListState"] as string;
+    var controller = preview ? "Access" : "Crew";
+    var action = preview ? "Preview" : "Index";
 }
-
-<h1>Crew</h1>
-@if (ViewData["PreviewUser"] is string account)
-{
-    <p>Access preview for <strong>@account</strong>.</p>
-    @if (ViewData["Denied"] is true) { <p>This account has no crew list access.</p> }
+@section Styles {
+    <link rel="stylesheet" href="~/css/crew-list.css" asp-append-version="true" />
 }
-<p>Records: @Model.Count</p>
-
-@if (Model.Count == 0)
-{
-    <p>No crew records match your access scope.</p>
+@section Scripts {
+    <script src="~/js/crew-list.js" asp-append-version="true"></script>
 }
-else
-{
-    <table class="table">
-        <caption class="visually-hidden">Crew records available to your account</caption>
-        <thead>
-            <tr>
-                <th scope="col">Last name</th>
-                <th scope="col">First name</th>
-                <th scope="col">Middle name</th>
-                <th scope="col">Fleet ID</th>
-                <th scope="col">Employment status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var crew in Model)
+<section class="directory @(preview ? "directory-preview" : "")">
+    <header class="list-heading">
+        <h1>Crew list <span id="crew-count">@Model.Total.ToString("N0")</span></h1>
+        @if (!preview)
+        {
+            <div class="list-create">
+                <span>Read-only</span>
+                <button type="button" disabled title="Crew creation is not available yet">
+                    <span aria-hidden="true">+</span> Add New Crew
+                </button>
+            </div>
+        }
+    </header>
+    @if (preview)
+    {
+        <p>Access preview for <strong>@ViewData["PreviewUser"]</strong>.</p>
+    }
+    @if (ViewData["Denied"] is true)
+    {
+        <p>This account has no crew list access.</p>
+    }
+    else
+    {
+        <form class="list-tools" id="crew-filter" asp-controller="@controller" asp-action="@(preview ? action : "Search")" asp-route-id="@previewId" method="post" autocomplete="off">
+            <div class="search-line">
+                <label class="search-box">
+                    <span class="visually-hidden">Search by crew name, AMS number or SRN</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                    <input type="search" id="crew-search" name="Search" value="@q.Search" maxlength="120" placeholder="Name, AMS number or SRN" />
+                </label>
+                <button class="search-button" type="submit">Search</button>
+                <button type="button" class="filter-toggle" aria-controls="crew-filters" aria-expanded="true" hidden>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+                    Filters @(q.FilterCount > 0 ? $"({q.FilterCount})" : "")
+                </button>
+                <a class="list-reset" asp-controller="@controller" asp-action="@action" asp-route-id="@previewId">Reset</a>
+            </div>
+            <div id="crew-filters" data-active="@(q.FilterCount > 0 ? "yes" : "no")">
+                @foreach (var filter in filters)
+                {
+                    <label>@filter.Label
+                        <select name="@filter.Field">
+                            <option value="">All</option>
+                            @foreach (var option in Model.Options.Where(o => o.Field == filter.Field))
+                            {
+                                <option value="@option.Value" selected="@(option.Value == filter.Value)">@option.Label</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <label class="alert-check"><input type="checkbox" name="AlertsOnly" value="true" checked="@q.AlertsOnly" /> With alerts only</label>
+                <button class="search-button apply" type="submit">Apply filters</button>
+            </div>
+            <div class="list-order">
+                <span role="status">@(Model.Total == 0 ? "No results" : $"{start + 1:N0}–{start + Model.Rows.Count:N0} of {Model.Total:N0}")</span>
+                <label>Sort by
+                    <select name="Sort">
+                        @foreach (var sort in sorts)
+                        {
+                            <option value="@sort.Key" selected="@(q.Sort == sort.Key)">@sort.Label</option>
+                        }
+                    </select>
+                </label>
+                <label>Rows
+                    <select name="Size">
+                        @foreach (var size in new[] { 10, 25, 50, 100 })
+                        {
+                            <option selected="@(size == q.Size)">@size</option>
+                        }
+                    </select>
+                </label>
+                <noscript><button type="submit">Update</button></noscript>
+            </div>
+        </form>
+        @if (Model.Total == 0)
+        {
+            <p class="list-empty">@(q.FilterCount > 0 || q.Search != null ? "No crew match this search. Reset the filters to see all accessible records." : "No crew records in this scope.")</p>
+        }
+        else
+        {
+            <div class="list-head" aria-hidden="true">
+                <span>Crew member</span><span>Rank / Fleet</span><span>Vessel / Principal</span>
+                <span>Avior status</span><span>Alerts</span>
+                @if (!preview) { <span>Actions</span> }
+            </div>
+            <ul id="crew-results" role="list">
+            @foreach (var crew in Model.Rows)
             {
-                <tr>
-                    <td>@crew.LastName</td>
-                    <td>@crew.FirstName</td>
-                    <td>@crew.MiddleName</td>
-                    <td>@crew.FleetId</td>
-                    <td>@crew.EmploymentStatus</td>
-                </tr>
+                var status = crew.Status?.Trim().ToUpperInvariant();
+                <li class="crew-row" id="crew-@crew.Id">
+                    <div class="row-grid">
+                        <div class="row-name">
+                            @if (preview)
+                            {
+                                <strong class="crew-name">@crew.Name</strong>
+                            }
+                            else
+                            {
+                                <a class="crew-name" asp-controller="Crew" asp-action="Profile" asp-route-id="@crew.Id" asp-route-state="@state">@crew.Name</a>
+                            }
+                            <small>AMS @(crew.AmsNumber ?? "—")</small>
+                        </div>
+                        <div><span class="mobile-label">Rank / Fleet</span>@(crew.Rank ?? "—")<small>@(crew.Fleet ?? "—")</small></div>
+                        <div><span class="mobile-label">Vessel / Principal</span>@(crew.Vessel ?? "—")<small>@(crew.Principal ?? "—")</small></div>
+                        <div class="row-status">
+                            <span class="status-label" data-state="@status">@(status ?? "—")</span>
+                            <small><span class="status-label" data-state="@crew.Employment?.Trim().ToUpperInvariant()">@(crew.Employment ?? "—")</span></small>
+                        </div>
+                        <div class="row-alert"><span class="mobile-label">Alerts</span><span class="@(crew.Alerts > 0 ? "with-alerts" : "")">@(crew.Alerts?.ToString() ?? "—")</span></div>
+                        @if (!preview)
+                        {
+                            <div class="row-actions">
+                                <a class="profile-link" asp-controller="Crew" asp-action="Profile" asp-route-id="@crew.Id"
+                                   asp-route-state="@state" aria-label="Open profile for @crew.Name" title="Open profile">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </a>
+                                <div class="dropdown">
+                                    <button type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for @crew.Name" title="More actions">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.6"/></svg>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a class="dropdown-item" asp-controller="Crew" asp-action="Profile" asp-route-id="@crew.Id" asp-route-state="@state">Open profile</a>
+                                        <button type="button" class="dropdown-item" disabled>Edit crew</button>
+                                        <button type="button" class="dropdown-item" disabled>Delete crew</button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </li>
             }
-        </tbody>
-    </table>
-}
+            </ul>
+            <nav class="list-pages" aria-label="Crew list pages">
+                <button form="crew-filter" name="Page" value="@(q.Page - 1)" disabled="@(q.Page <= 1)">Previous</button>
+                <span>Page @q.Page of @Model.PageCount</span>
+                <button form="crew-filter" name="Page" value="@(q.Page + 1)" disabled="@(q.Page >= Model.PageCount)">Next</button>
+            </nav>
+        }
+    }
+</section>

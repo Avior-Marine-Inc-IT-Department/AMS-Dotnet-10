@@ -1,6 +1,7 @@
 using AviorCrewMgt.Infrastructure.Administration;
 using AviorCrewMgt.Application.Authorization;
 using AviorCrewMgt.Infrastructure.Crewing;
+using AviorCrewMgt.Application.Crewing;
 using AviorCrewMgt.Infrastructure.Identity;
 using AviorCrewMgt.Web.Authorization;
 using AviorCrewMgt.Web.Crewing;
@@ -24,6 +25,8 @@ builder.Services.AddScoped<LegacySignInService>(services =>
 builder.Services.AddScoped<ISuperAdminAccessReader, SuperAdminAccessReader>();
 builder.Services.AddScoped<IOperationsFleetReader, OperationsFleetReader>();
 builder.Services.AddScoped<CrewListReader>();
+builder.Services.AddScoped<ICrewProfileReader, CrewProfileReader>();
+builder.Services.AddScoped<CrewProfileService>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

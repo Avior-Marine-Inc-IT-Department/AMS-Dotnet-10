@@ -19,6 +19,12 @@ namespace AviorCrewMgt.Web.Controllers
             return View();
         }
 
+        [Authorize, HttpGet]
+        public IActionResult Tutorials() => View();
+
+        [Authorize, HttpGet]
+        public IActionResult Manuals() => View();
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

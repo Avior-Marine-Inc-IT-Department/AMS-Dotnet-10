@@ -1,4 +1,4 @@
-﻿using AviorCrewMgt.Web.Identity;
+using AviorCrewMgt.Web.Identity;
 using AviorCrewMgt.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -48,6 +48,11 @@ public sealed class AccountController(LegacySignInService signInService) : Contr
 
         return RedirectToAction("Index", "Home");
     }
+
+    [Authorize]
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Index() => View();
 
     [Authorize]
     [HttpPost]

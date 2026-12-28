@@ -68,6 +68,14 @@ Develop and verify modules incrementally according to business and architectural
 
 The sequence is an architectural planning reference. Actual module delivery priorities remain a project planning decision. OLD AMS remains the operational system until NEW AMS completes the required functionality and undergoes the approved complete system cutover. See [Section 9](05-deployment.md).
 
+### 12.7 Mobile information needs
+
+The current responsive layout presents the same authorized information at every width. Desktop and laptop remain the primary work environments. Plan a separate review of mobile use with Query, Operations and Administration staff. The intended phone experience is quick reference while away from a workstation.
+
+For each role, record which decisions need immediate information, the minimum fields needed for each lookup, and any information needed specifically on mobile. Evaluate identity, rank, current vessel, assignment status, availability and contact details against actual scenarios. Review whether personal identifiers, documents, medical history and financial information should be omitted or masked on phones. Identify which data entry, approvals, corrections and bulk tasks belong on desktop. These are open decisions.
+
+Document the agreed mobile field and action matrix in the owning module guides before introducing differences. Screen width is a layout input and cannot establish authorization. Enforce any access restrictions on the server and preserve keyboard, zoom and narrow-window access.
+
 ## 13. Operational readiness
 
 This section focuses on backup, recovery and monitoring. Other unresolved architectural and implementation choices are recorded in their relevant sections and module guides.

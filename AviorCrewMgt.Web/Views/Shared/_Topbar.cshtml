@@ -1,0 +1,62 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var home = controller == "Home" && action == "Index";
+    var profile = Model as AviorCrewMgt.Web.ViewModels.CrewProfileViewModel;
+    var directory = Model as AviorCrewMgt.Application.Administration.AccessDirectory;
+    var pageTitle = (controller, action) switch
+    {
+        ("Home", "Index") => "Home",
+        ("Access", "Preview") => "Crew preview",
+        ("Access", "Index") => directory?.Section switch { "roles" => "Roles", "groups" => "Groups", _ => "Users" },
+        _ => ViewData["Title"]?.ToString()
+    };
+    var account = User.Identity?.Name?.Trim();
+}
+<header class="app-topbar">
+    <nav aria-label="Breadcrumb">
+        <ol class="crumbs">
+            @if (!home)
+            {
+                <li><a asp-controller="Home" asp-action="Index" aria-label="Home">
+                    <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#home"></use></svg>
+                    <span class="crumb-home-label">Home</span>
+                </a></li>
+            }
+            @if (profile != null)
+            {
+                <li><a asp-controller="Crew" asp-action="Index" asp-route-state="@ViewData["ListState"]" asp-fragment="crew-@profile.Id">Crew list</a></li>
+            }
+            else if (controller == "Access")
+            {
+                <li><a asp-controller="Access" asp-action="Index" asp-route-id="">Access administration</a></li>
+            }
+            else if (controller == "Home" && action == "Privacy")
+            {
+                <li><a asp-controller="Account" asp-action="Index">Account</a></li>
+            }
+            <li aria-current="page">@pageTitle</li>
+        </ol>
+    </nav>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="dropdown">
+            <button class="account-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="Account menu for @account">
+                <span class="account-avatar">@(string.IsNullOrEmpty(account) ? "A" : System.Globalization.StringInfo.GetNextTextElement(account).ToUpperInvariant())</span>
+                <span class="account-label">@account</span>
+                <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#down"></use></svg>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end">
+                <a class="dropdown-item" asp-controller="Account" asp-action="Index">
+                    <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#account"></use></svg>Account
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="dropdown-item">
+                        <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#logout"></use></svg>Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+</header>

@@ -4,7 +4,7 @@
 
 **Classification:** Business module
 
-**Status:** Scoped crew list implemented. Remaining crew lifecycle workflows are planned.
+**Status:** Responsive scoped crew list and read-only Personal Details screen implemented.
 
 ## Purpose and responsibilities
 
@@ -16,7 +16,7 @@ Own crew records, their lifecycle and reusable crew retrieval capabilities. Pres
 | --- | --- |
 | Scoped crew list | Implemented |
 | Current and former crew handling | Existing data and policy foundations; dedicated workflows planned |
-| Crew profiles and record maintenance | Planned |
+| [Crew profiles](crew-profile.md) and record maintenance | Personal details and photo viewing implemented. Other sections and writes pending. |
 | Crew assignments | Planned, coordinated with Planning |
 | Crew contracts | Planned |
 | Receive recruitment-approved applicants for Crewing approval | Planned |
@@ -36,4 +36,4 @@ Crewing owns reusable scoped crew retrieval used by [Recruitment](../recruitment
 
 ## Requirements to confirm
 
-Profile fields, creation and validation rules, current/former list permissions and display fields, contract requirements, assignment lifecycle, ownership boundaries with Planning and approval/history for status and fleet changes.
+Remaining profile fields and permissions, creation and validation rules, current/former list permissions and display fields, contract requirements, assignment lifecycle, ownership boundaries with Planning and approval/history for status and fleet changes.

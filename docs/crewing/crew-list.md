@@ -1,6 +1,10 @@
 # Crew list
 
-Opening /Crew invokes CrewController.Index. CrewListService resolves the account's scope, asks CrewListReader for matching rows, and maps them to the list view. The reader applies the filters in SQL and orders results by surname, first name, middle name, and ID.
+Opening /Crew invokes CrewController.Index. CrewListService resolves the account's scope before each read. CrewListReader applies the scope in SQL to both results and filter choices. The default order is surname, first name, middle name and ID.
+
+Search matches literal terms across names, AMS number and SRN. Filters narrow the accessible set by current fleet, rank, principal, vessel, Avior status, employment and positive legacy TotalAlert counts. The displayed current principal may differ from the effective principal used for authorization. The list reads stored alerts without recalculating expiry. Sorting uses a fixed set of expressions. SQL returns 10, 25, 50 or 100 records per page.
+
+Search posts an antiforgery-protected form. A user-bound ASP.NET Core Data Protection token retains the query, sort and page through profile navigation for 30 minutes. Expired state returns to the default list. Access previews submit directly to the preview action and omit profile links. Add, edit and delete remain disabled pending their workflows.
 
 | Scope | Records returned |
 | --- | --- |

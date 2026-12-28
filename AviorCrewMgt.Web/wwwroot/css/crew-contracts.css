@@ -1,0 +1,31 @@
+.contracts { display: grid; gap: .85rem; grid-template-columns: minmax(0,1fr); }
+.contracts header, .period h3, .contract-file, .contract-file a {
+    display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+}
+.contracts header { justify-content: space-between; padding-inline: .5rem; color: var(--muted); font-size: .88rem; }
+.contracts h2, .period h3, .contracts .doc-viewer h2 { color: var(--avior-blue); font-size: 1rem; font-weight: 700; margin: 0; }
+.period summary strong { flex: 1; }
+.period summary span, .period small { font-size: .84rem; color: var(--muted); font-weight: 450; }
+.period b { font-size: .75rem; color: var(--avior-blue); background: #e2ebfc; border-radius: .45rem; padding: .3rem .55rem; }
+.period-body { padding: 1rem var(--gutter); }
+.period-body + .period-body { border-top: 1px solid var(--rule); }
+.period h3 { border-left: 3px solid var(--avior-orange); padding-left: .6rem; margin-bottom: .85rem; }
+.period dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem; }
+.period dt { font-size: .85rem; }
+.contract-notes { grid-column: 1 / -1; white-space: pre-line; }
+.period dl + small { display: block; margin-top: .9rem; }
+.contract-file { margin-top: 1rem; padding: .55rem; border-radius: .8rem; background: var(--wash); }
+.contract-file span { margin-right: auto; padding-left: .5rem; font-weight: 600; }
+.contract-file a { min-height: 44px; gap: .4rem; padding: .45rem .75rem; font-weight: 600; font-size: .88rem; color: var(--avior-blue); background: white; border-radius: .6rem; text-decoration: none; }
+.contract-file a[download] { color: white; background: var(--avior-blue); }
+.contract-file a:hover { text-decoration: underline; }
+@container (max-width: 48rem) {
+    .period dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .period summary { flex-wrap: wrap; }
+    .period summary strong { flex-basis: 65%; }
+    .period summary span, .period summary b { order: 1; }
+    .contract-file span { width: 100%; }
+}
+@container (max-width: 24rem) {
+    .contract-file a { flex: 1 1 100%; justify-content: center; }
+}

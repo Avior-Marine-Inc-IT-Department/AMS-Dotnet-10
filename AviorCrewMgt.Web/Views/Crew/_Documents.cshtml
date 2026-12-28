@@ -1,0 +1,104 @@
+@using System.Globalization
+@model AviorCrewMgt.Application.Crewing.CrewDocuments
+@{
+    var icons = Url.Content("~/images/navigation.svg");
+    var categories = Model.Categories.ToDictionary(c => c.Id, c => c.Id switch
+    {
+        1 => "Travel documents", 2 => "Visa", 3 => "Licenses", 4 => "Flag state",
+        5 => "Mandatory training", 6 => "Other training", 7 => "Medical",
+        8 => "Principal forms", 9 => "Company forms", 10 => "In-house training",
+        11 => "Other crew documents", 12 => "Accounting forms", 15 => "Appraisal forms",
+        _ => c.Name ?? "Unclassified"
+    });
+    var filters = categories
+        .Select(c => new { Id = c.Key, Name = c.Value, Count = Model.Documents.Count(d => d.CategoryId == c.Key) }).ToArray();
+    var initial = filters.FirstOrDefault(c => c.Count > 0) ?? filters.FirstOrDefault();
+    string Date(DateOnly? date) => date?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—";
+}
+<section class="documents" aria-label="Crew documents">
+    <div class="doc-categories" aria-label="Document categories" role="group">
+        <h2>Categories</h2>
+        @foreach (var filter in filters)
+        {
+            <button type="button" data-category="@filter.Id" aria-pressed="@(filter == initial ? "true" : "false")">
+                @filter.Name <span>@filter.Count</span>
+            </button>
+        }
+    </div>
+    <div class="doc-results">
+        <div class="doc-toolbar">
+            <select id="doc-category" aria-label="Document category">
+                @foreach (var filter in filters)
+                {
+                    <option value="@filter.Id" selected="@(filter == initial)">@filter.Name (@filter.Count)</option>
+                }
+            </select>
+            <label class="doc-search">
+                <svg aria-hidden="true"><use href="@icons#search-docs"></use></svg>
+                <input type="search" aria-label="Search documents" placeholder="Search type, number or category" />
+            </label>
+            <select id="doc-status" aria-label="Document status">
+                <option value="">All statuses</option>
+                <option value="VALID">Valid</option>
+                <option value="TO EXPIRE">To expire</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="NO EXPIRY">No expiry</option>
+                <option value="OTHER">Other or unknown</option>
+            </select>
+            <button type="button" id="doc-reset">Reset</button>
+        </div>
+        <div class="doc-heading">
+            <h2>@initial?.Name</h2>
+            <span role="status">@initial?.Count records</span>
+            <small class="doc-audit" aria-live="polite" hidden></small>
+        </div>
+        <table class="doc-table" aria-label="Crew documents">
+            <thead><tr><th>Document</th><th>Number</th><th>Issued</th><th>Expires</th><th>Status</th><th>Files</th></tr></thead>
+            <tbody>
+            @foreach (var doc in Model.Documents)
+            {
+                var status = doc.Status?.Trim().ToUpperInvariant();
+                if (status == "NO EXPIRATION") status = "NO EXPIRY";
+                var type = string.IsNullOrWhiteSpace(doc.TypeName) ? "Unspecified type" : doc.TypeName;
+                <tr data-category="@doc.CategoryId" data-status="@status" hidden="@(doc.CategoryId != initial?.Id)">
+                    <td><strong>@type</strong><small>@categories[doc.CategoryId]</small></td>
+                    <td data-label="Number">@(string.IsNullOrWhiteSpace(doc.Number) ? "—" : doc.Number)</td>
+                    <td data-label="Issued">@Date(doc.IssueDate)</td>
+                    <td data-label="Expires">@Date(doc.Expiration)</td>
+                    <td data-label="Status">
+                        <span class="doc-badge">@(string.IsNullOrWhiteSpace(status) ? "Unknown" : status)</span>
+                        @if (doc.Expiration.HasValue && status is "TO EXPIRE" or "VALID" && doc.DaysBeforeExpired > 0)
+                        {
+                            <small>@doc.DaysBeforeExpired days left</small>
+                        }
+                    </td>
+                    <td data-label="Files">
+                        @if (doc.Files.Count == 0)
+                        {
+                            <small>No file</small>
+                        }
+                        @for (var i = 0; i < doc.Files.Count; i++)
+                        {
+                            var file = doc.Files[i];
+                            var label = $"{type} · File {i + 1}";
+                            <div class="doc-file">
+                                @if (doc.Files.Count > 1) { <small>@(i + 1)</small> }
+                                <a href="@Url.Action("Attachment", new { id = doc.CrewId, documentId = doc.Id, fileId = file.Id })"
+                                   class="doc-preview" data-title="@label" title="Preview" aria-label="Preview @label">
+                                    <svg aria-hidden="true"><use href="@icons#preview"></use></svg>
+                                </a>
+                                <a href="@Url.Action("Attachment", new { id = doc.CrewId, documentId = doc.Id, fileId = file.Id, download = true })"
+                                   title="Download" aria-label="Download @label" download>
+                                    <svg aria-hidden="true"><use href="@icons#download"></use></svg>
+                                </a>
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <p class="doc-empty" hidden="@(Model.Documents.Count != 0)">No documents found.</p>
+    </div>
+    <partial name="_FileViewer" />
+</section>

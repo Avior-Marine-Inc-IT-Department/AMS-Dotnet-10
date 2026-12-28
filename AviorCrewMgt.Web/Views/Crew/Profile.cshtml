@@ -1,16 +1,25 @@
 @model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel
 @{
     ViewData["Title"] = "Crew profile";
-    string[] planned = ["Documents", "Crew History", "Allotment", "Beneficiary", "Assignment", "Contracts"];
+    string[] planned = ["Beneficiary/Allotment", "Crew History"];
+    bool showDocuments = Model.Documents is not null;
+    var personalUrl = Url.Action("Profile", new { id = Model.Id, state = ViewData["ListState"] });
+    var documentsUrl = Url.Action("Profile", new { id = Model.Id, documents = true, state = ViewData["ListState"] });
+    var contractsUrl = Url.Action("Profile", new { id = Model.Id, contracts = true, state = ViewData["ListState"] });
+    var sections = new[] { ("Personal Details", personalUrl), ("Documents", documentsUrl), ("Contract/Assignments", contractsUrl) };
+    var active = Model.Contracts != null ? contractsUrl : showDocuments ? documentsUrl : personalUrl;
     var icons = Url.Content("~/images/navigation.svg");
 }
 @section Styles {
+    <link rel="stylesheet" href="~/css/crew-contracts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/crew.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/crew-documents.css" asp-append-version="true" />
 }
 @section Scripts {
+    <script src="~/js/crew-documents.js" asp-append-version="true"></script>
     <script src="~/js/crew.js" asp-append-version="true"></script>
 }
-<article class="crew">
+<article class="crew" data-audit-url="@Url.Action("DocumentAudits", new { id = Model.Id })">
     <header class="crew-identity">
         <div class="identity-main">
             <div class="crew-photo">
@@ -63,36 +72,28 @@
     </header>
     <nav aria-label="Crew profile sections" class="profile-nav">
         <div class="profile-tabs">
-            <a href="#personal" aria-current="page">Personal Details</a>
+            @foreach (var (label, url) in sections)
+            {
+                <a href="@url" aria-current="@(url == active ? "page" : null)">@label</a>
+            }
             @foreach (var label in planned)
             {
                 <span aria-disabled="true" title="Planned section">@label</span>
             }
         </div>
         <details class="section-picker">
-            <summary>Personal Details <svg aria-hidden="true"><use href="@icons#down"></use></svg></summary>
+            <summary>@(sections.First(s => s.Item2 == active).Item1) <svg aria-hidden="true"><use href="@icons#down"></use></svg></summary>
+            @foreach (var (label, url) in sections)
+            {
+                <a href="@url" hidden="@(url == active)">@label</a>
+            }
             @foreach (var label in planned)
             {
                 <span aria-disabled="true">@label <small>Planned</small></span>
             }
         </details>
     </nav>
-    <div class="profile-grid" id="personal">
-        <div class="panel-column">
-            <partial name="_ProfileSection" model="Model.Personal" />
-            @if (Model.Government is { } government)
-            {
-                <form asp-action="RevealNumber" asp-route-id="@Model.Id" method="post" id="government">
-                    <partial name="_ProfileSection" model="government" />
-                </form>
-            }
-        </div>
-        <div class="panel-column">
-            <partial name="_ProfileSection" model="Model.Planning" />
-            <partial name="_ProfileSection" model="Model.Contact" />
-            <partial name="_ProfileSection" model="Model.Remarks" />
-        </div>
-    </div>
+    <div id="profile-content"><partial name="_ProfileContent" model="Model" /></div>
     <div class="profile-feedback" role="status"></div>
     @if (Model.HasPhoto)
     {

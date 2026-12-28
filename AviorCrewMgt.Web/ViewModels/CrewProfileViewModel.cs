@@ -6,6 +6,8 @@ namespace AviorCrewMgt.Web.ViewModels;
 public sealed class CrewProfileViewModel(CrewProfile profile, DateOnly businessDate)
 {
     public int Id => profile.Id;
+    public CrewContractRecords? Contracts { get; init; }
+    public CrewDocuments? Documents { get; init; }
     public string Name => $"{profile.LastName}, {profile.FirstName} {profile.MiddleName}".Trim();
     public string Initials => Initial(profile.FirstName) + Initial(profile.LastName);
     public bool HasPhoto => profile.HasPhoto;

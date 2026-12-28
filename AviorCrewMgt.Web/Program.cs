@@ -27,6 +27,10 @@ builder.Services.AddScoped<IOperationsFleetReader, OperationsFleetReader>();
 builder.Services.AddScoped<CrewListReader>();
 builder.Services.AddScoped<ICrewProfileReader, CrewProfileReader>();
 builder.Services.AddScoped<CrewProfileService>();
+builder.Services.AddScoped<ICrewDocumentReader, CrewDocumentReader>();
+builder.Services.AddScoped<CrewDocumentService>();
+builder.Services.AddScoped<ICrewContractReader, CrewContractReader>();
+builder.Services.AddScoped<CrewContractService>();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

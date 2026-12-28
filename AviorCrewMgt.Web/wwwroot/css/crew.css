@@ -75,7 +75,10 @@
 .profile-nav { margin-block: 1rem; background: white; border-radius: 1rem; }
 .profile-tabs { display: flex; justify-content: space-between; padding-inline: .5rem; }
 .profile-tabs > * { padding: .85rem .5rem; font-size: .9rem; }
-.profile-tabs a { text-decoration: none; font-weight: 650; color: var(--avior-blue); border-bottom: 3px solid var(--avior-orange); }
+.profile-nav a { text-decoration: none; font-weight: 600; color: var(--avior-blue); }
+.profile-tabs a[aria-current] { border-bottom: 3px solid var(--avior-orange); }
+.profile-nav a:hover { background: var(--wash); }
+.section-picker a { display: block; padding: .75rem 1rem; }
 .profile-nav [aria-disabled] { color: #667286; cursor: not-allowed; }
 .section-picker { display: none; }
 .profile-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: start; }

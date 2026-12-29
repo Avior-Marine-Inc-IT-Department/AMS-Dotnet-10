@@ -7,9 +7,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageReference Include="SkiaSharp" Version="3.119.2" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Using Include="Microsoft.Extensions.Configuration" />
     <InternalsVisibleTo Include="AviorCrewMgt.Web" />
+    <InternalsVisibleTo Include="CrewWriteSmoke" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AviorCrewMgt.Application\AviorCrewMgt.Application.csproj" />

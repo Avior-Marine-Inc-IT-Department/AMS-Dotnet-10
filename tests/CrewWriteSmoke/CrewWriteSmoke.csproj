@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../AviorCrewMgt.Infrastructure/Administration/CreateGroupPrincipalScope.sql;../../AviorCrewMgt.Infrastructure/Database/Migrations/002_CrewWriteAudit.sql" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../AviorCrewMgt.Infrastructure/AviorCrewMgt.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

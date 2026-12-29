@@ -4,17 +4,25 @@
 
 The [verified test schema](../database/schema/crew-profile.md) confirms that Selected and Planned are independent, non-nullable flags with zero defaults.
 
-**Status** — The responsive crew list links to Personal Details. Authorized users can also open [Documents](crew-documents-audit.md#read-only-implementation-boundary). [Contract/Assignments](contract-assignments-audit.md) is also available. Crew History shows earlier assignments with their contracts, other jobs, medical and performance/appraisal records. [Beneficiary/Allotment](beneficiary-allotment-audit.md#read-only-implementation) shows contacts and standing instructions. All five sections are read-only.
+**Status** — The responsive crew list links to Personal Details. Authorized users can also open [Documents](crew-documents-audit.md#read-only-implementation-boundary). [Contract/Assignments](contract-assignments-audit.md) is also available. Crew History shows earlier assignments with their contracts, other jobs, medical and performance/appraisal records. [Beneficiary/Allotment](beneficiary-allotment-audit.md#read-only-implementation) shows contacts and standing instructions. Only Personal Details supports inline editing. The other four sections remain read-only.
+
+## Inline Personal Details
+
+The [MVC controller](../../AviorCrewMgt.Web/Controllers/PersonalDetailsController.cs) checks capabilities before the browser adds panel controls. Edit appears at 992 CSS pixels and above when the account, stored record, audit table and receipt key permit it. Personal information also contains the photo editor. Employment and planning groups the separate crew status, employment and placement operations. Planning flags remain read-only.
+
+The client sends changed fields and the version it opened. The server requires the authenticated actor, route ID, anti-forgery token and desktop layout header. It rejects mobile browser hints. Headers and width are presentation signals and cannot attest to device identity. The application independently authorizes every operation under lock. Refresh after a conflict. Successful saves refresh the summary and Personal Details without a page transition.
 
 ## Responsive viewing
 
 The [crew list](crew-list.md) searches and filters authorized records in SQL. Access administration previews do not link to profiles. The [profile](../../AviorCrewMgt.Web/Views/Crew/Profile.cshtml) groups personal, planning, contact, government and remarks fields in collapsible panels. Two columns become one on smaller screens. The identity header stays visible on larger displays. Sections appear in order as Personal Details, Documents, Contract/Assignments, Beneficiary/Allotment and Crew History. Switching active sections fetches only the content below the tabs, preserves the identity header and list state, and supports browser Back and Forward. See the [future mobile review](../architecture/07-future-architecture.md#127-mobile-information-needs).
 
-The initial page omits full government numbers. For authorized viewers it shows at most the last four digits. POST /Crew/RevealNumber/{id} requires an antiforgery token and repeats the profile authorization check before returning one requested value. The client masks the value again after 15 seconds, when switching identifiers, leaving the tab or closing the panel. The AMS number and SRN have copy controls in browsers that provide clipboard access.
+The initial page omits full government numbers. For authorized viewers it shows at most the last four digits. POST /Crew/{id}/Personal/Reveal requires an antiforgery token and repeats the profile authorization check before returning one requested value. The client masks the value again after 15 seconds, when switching identifiers, leaving the tab or closing the panel. The AMS number and SRN have copy controls in browsers that provide clipboard access.
 
 The [controller](../../AviorCrewMgt.Web/Controllers/CrewController.cs) resolves the authenticated identity for both GET /Crew/Profile/{id} and GET /Crew/Photo/{id}. Missing and inaccessible records return 404. Crew responses disable caching. Photos use JPEG or PNG signatures and nosniff. Initials provide a fallback. The current business date uses the Web server's local calendar pending time zone confirmation.
 
 ## Read-only service
+
+The [Personal Details edit audit](personal-details-edit-audit.md) records the legacy save paths and confirmed rules. The [write foundation](../architecture/crew-write-operations.md) lists deployment prerequisites.
 
 Use [CrewProfileService](../../AviorCrewMgt.Application/Crewing/CrewProfileService.cs) with the authenticated account ID and requested People.ID. Both GetForUserAsync and GetPhotoForUserAsync resolve scope on every call. Invalid, unavailable and unauthorized records return null. A legacy Admin name alone grants no access. The service uses current read scopes. Future explicit profile permissions must be applied here as well.
 
@@ -22,7 +30,7 @@ The [reader](../../AviorCrewMgt.Infrastructure/Crewing/CrewProfileReader.cs) and
 
 Interim decisions pending business confirmation
 
-- Only SuperAdmins receive SSS, PhilHealth, Pag-IBIG and TIN. Other scopes omit those columns from SQL. SRN remains visible to authorized profile readers.
+- Only SuperAdmins receive masked suffixes from the initial profile. The separate reveal endpoint allows scoped Admin, Operations, Query and Training for Fleet 8. SRN remains visible to authorized profile readers.
 - AgeOn takes the caller's business date. Missing or future birth dates yield null. February 29 birthdays advance on February 28 in non-leap years.
 - The photo query selects the highest FileId with Picture type 1 and nonempty content for that person. The profile itself returns only HasPhoto.
 

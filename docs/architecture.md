@@ -11,6 +11,8 @@
 
 ## Architecture topics
 
+Companion proposal for review — [Shared write operations for crew maintenance](architecture/crew-write-operations.md). The approved version remains unchanged.
+
 | Sections | Topic |
 | --- | --- |
 | 1–2 | [Purpose and system context](architecture/01-purpose-and-context.md) |

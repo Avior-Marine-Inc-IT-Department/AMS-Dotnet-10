@@ -6,6 +6,7 @@ function announce(message) {
     feedbackTimer = setTimeout(() => feedback.textContent = "", 3000);
 }
 
+function setupIdentity() {
 const portrait = document.querySelector(".crew-photo img");
 if (portrait) {
     const zoom = document.querySelector(".crew-photo button");
@@ -43,6 +44,9 @@ if (navigator.clipboard?.writeText) {
     }
 }
 
+}
+setupIdentity();
+
 function setupReveals(signal) {
     const form = panel.querySelector("#government, #accounts");
     if (!form) return;
@@ -72,10 +76,11 @@ function setupReveals(signal) {
             };
 
             button.setAttribute("aria-busy", "true");
-            const data = new FormData(form);
+            const source = bank ? form : panel.querySelector("#number-request");
+            const data = new FormData(source);
             data.set(bank ? "instructionId" : "field", button.value);
             try {
-                const response = await fetch(form.action, {
+                const response = await fetch(source.action, {
                     method: "POST", body: data, signal: request.signal, redirect: "error", cache: "no-store"
                 });
                 if (!response.ok) throw new Error();
@@ -140,10 +145,15 @@ function setupSection() {
             }, { signal: lifetime.signal });
         }
     }
-    else setupReveals(lifetime.signal);
+    else {
+        setupReveals(lifetime.signal);
+        const personal = panel.querySelector("#personal");
+        if (personal) setupPersonal(personal, lifetime.signal);
+    }
 }
 
 async function switchSection(url, push) {
+    if (panel.querySelector(".personal-editor") && !confirm("Discard your unsaved changes?")) return;
     navigation?.abort();
     navigation = new AbortController();
     const { signal } = navigation;

@@ -194,3 +194,48 @@
 #beneficiaries .bank-number { min-width: 11rem; margin-top: .15rem; white-space: nowrap; }
 #beneficiaries .reveal-id { padding: .35rem; color: var(--avior-blue); }
 @media print { #accounts .bank-number, #beneficiaries button { display: none; } }
+
+/* Inline Personal Details */
+.crew .profile-edit {
+    margin-left: auto;
+    color: var(--avior-blue);
+    font-size: .85rem;
+    font-weight: 650;
+    min-height: 2rem;
+    margin-block: -.32rem;
+    padding: .25rem .75rem;
+    background: white;
+    border: 1px solid #cbd9ee;
+}
+.crew summary .profile-edit + svg { margin-left: .2rem; }
+.crew .profile-edit:hover, .personal-editor button:hover { background: #e6eefc; }
+.profile-panel:has(.personal-editor) { border-color: #90acd5; }
+.profile-panel:has(.personal-editor) .profile-edit { display: none; }
+.crew .profile-panel:has(.personal-editor) summary svg:last-child { margin-left: auto; }
+.personal-editor { padding: 1rem var(--gutter); }
+.edit-groups, .edit-footer { display: flex; flex-wrap: wrap; gap: .45rem; }
+.edit-groups { border-bottom: 1px solid var(--rule); margin-bottom: 1rem; }
+.personal-editor button { background: var(--wash); color: var(--avior-blue); font-size: .87rem; font-weight: 600; padding: .45rem .9rem; }
+.edit-groups button { background: transparent; border-bottom: 3px solid transparent; border-radius: 0; padding: .3rem .45rem; }
+.edit-groups button[aria-pressed=true] { border-bottom-color: var(--avior-orange); }
+.personal-inputs { display: grid; gap: .75rem; }
+.personal-inputs label { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .75rem; align-items: center; color: var(--muted); }
+.personal-inputs :is(input,select,textarea) {
+    width: 100%; min-width: 0; border: 1px solid #bdcce3; background: white;
+    color: var(--ink); padding: .5rem .6rem; border-radius: .5rem; min-height: 2.55rem;
+}
+.personal-inputs textarea { min-height: 5rem; resize: vertical; }
+.personal-inputs img { max-width: 8rem; max-height: 9rem; border-radius: .6rem; }
+.personal-inputs p { font-size: .88rem; color: var(--muted); }
+.personal-editor :focus-visible, .profile-edit:focus-visible { outline: 2px solid var(--avior-blue); outline-offset: 2px; }
+.personal-editor .edit-notice:not(:empty) { color: #953716; background: #fff5ec; border-left: 3px solid var(--avior-orange); margin-top: 1rem; padding: .65rem; }
+.edit-footer { justify-content: end; border-top: 1px solid var(--rule); padding-top: .85rem; margin-top: 1rem; }
+.edit-footer .edit-save { background: var(--avior-blue); color: white; }
+.edit-footer .edit-save:hover { background: #182f68; }
+.edit-footer .edit-save:disabled { opacity: .6; }
+@container (max-width: 58rem) {
+    .personal-inputs label { grid-template-columns: minmax(0,1fr); gap: .25rem; }
+}
+@media print, (max-width: 991px) {
+    .crew .profile-edit, .personal-editor { display: none; }
+}

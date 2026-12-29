@@ -17,15 +17,16 @@ else if (Model.Documents is { } documents)
 }
 else
 {
-    <div class="profile-grid" id="personal">
+    <div class="profile-grid" id="personal" data-list="@Url.Action("Index","Crew",new { state = ViewData["ListState"] })" data-access="@Url.Action("Access","PersonalDetails",new { id = Model.Id })"
+         data-open="@Url.Action("Open","PersonalDetails",new { id = Model.Id })"
+         data-choices="@Url.Action("Choices","PersonalDetails",new { id = Model.Id })"
+         data-save="@Url.Action("Save","PersonalDetails",new { id = Model.Id })">
         <div class="panel-column">
             <partial name="_ProfileSection" model="Model.Personal" />
-            @if (Model.Government is { } government)
-            {
-                <form asp-action="RevealNumber" asp-route-id="@Model.Id" method="post" id="government">
-                    <partial name="_ProfileSection" model="government" />
-                </form>
-            }
+            <form asp-controller="PersonalDetails" asp-action="Reveal" asp-route-id="@Model.Id" method="post" id="number-request" hidden></form>
+            <div id="government" hidden>
+                <partial name="_ProfileSection" model="Model.Government" />
+            </div>
         </div>
         <div class="panel-column">
             <partial name="_ProfileSection" model="Model.Planning" />

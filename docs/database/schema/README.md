@@ -8,6 +8,8 @@ The [Beneficiary/Allotment review](beneficiary-allotment.md) covers both the cre
 
 ## Known SQL objects
 
+The [Personal Details edit review](personal-details-edit.md) extends the profile comparison with concurrency, edit dependencies, duplicate identifiers and relationship checks.
+
 The [crew profile schema review](crew-profile.md) records the verified mappings and eight differences from the OLD AMS migration snapshot.
 
 | Object | Logical data area | Current application use |

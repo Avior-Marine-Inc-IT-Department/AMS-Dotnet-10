@@ -1,5 +1,5 @@
 @model AviorCrewMgt.Web.ViewModels.CrewProfileViewModel.Section
-<details class="profile-panel" open>
+<details class="profile-panel" data-profile-panel="@Model.Icon" open>
     <summary>
         <svg aria-hidden="true"><use href="@Url.Content("~/images/navigation.svg")#@Model.Icon"></use></svg>
         @Model.Title

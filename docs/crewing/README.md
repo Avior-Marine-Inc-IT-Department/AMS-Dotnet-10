@@ -2,6 +2,8 @@
 
 [Documentation index](../README.md)
 
+[Personal Details editing audit](personal-details-edit-audit.md) · [Verified edit dependencies](../database/schema/personal-details-edit.md) · [Proposed shared write operations](../architecture/crew-write-operations.md)
+
 [Crew Documents audit](crew-documents-audit.md) · [Verified document schema](../database/schema/crew-documents.md)
 
 [Document alerts and duplicate resolution](document-alerts.md) records the OLD AMS workflow and planned incremental work.

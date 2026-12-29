@@ -1,3 +1,4 @@
+using AviorCrewMgt.Application.Crewing.Writes;
 using AviorCrewMgt.Infrastructure.Administration;
 using AviorCrewMgt.Application.Authorization;
 using AviorCrewMgt.Infrastructure.Crewing;
@@ -27,6 +28,11 @@ builder.Services.AddScoped<IOperationsFleetReader, OperationsFleetReader>();
 builder.Services.AddScoped<CrewListReader>();
 builder.Services.AddScoped<ICrewProfileReader, CrewProfileReader>();
 builder.Services.AddScoped<CrewProfileService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IPersonalStore, CrewWriteStore>();
+builder.Services.AddScoped<ICrewWriteActivity, CrewWriteActivity>();
+builder.Services.AddSingleton<IPhotoDecoder, ProfilePhotoDecoder>();
+builder.Services.AddScoped<PersonalDetailsService>();
 builder.Services.AddScoped<ICrewDocumentReader, CrewDocumentReader>();
 builder.Services.AddScoped<CrewDocumentService>();
 builder.Services.AddScoped<ICrewContractReader, CrewContractReader>();

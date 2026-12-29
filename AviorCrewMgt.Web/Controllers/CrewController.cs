@@ -120,27 +120,6 @@ public sealed class CrewController(CrewListService crewList, CrewProfileService 
         return number == null ? NotFound() : Json(number);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevealNumber(int id, [FromForm] string field, CancellationToken ct)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId)) return Forbid();
-
-        var profile = await profiles.GetForUserAsync(userId, id, ct);
-        var numbers = profile?.GovernmentNumbers;
-        if (numbers is null) return NotFound();
-
-        var value = field switch
-        {
-            nameof(numbers.Sss) => numbers.Sss,
-            nameof(numbers.PhilHealth) => numbers.PhilHealth,
-            nameof(numbers.PagIbig) => numbers.PagIbig,
-            nameof(numbers.Tin) => numbers.Tin,
-            _ => null
-        };
-        return string.IsNullOrWhiteSpace(value) ? NotFound() : Json(value);
-    }
-
     [HttpGet]
     public async Task<IActionResult> Photo(int id, CancellationToken ct)
     {

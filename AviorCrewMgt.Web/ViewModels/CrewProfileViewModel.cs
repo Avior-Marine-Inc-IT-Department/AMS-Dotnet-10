@@ -43,20 +43,18 @@ public sealed class CrewProfileViewModel(CrewProfile profile, DateOnly businessD
         new("Contact number", profile.ContactNumber), new("Email", profile.Email),
         new("City", profile.City), new("Address", profile.Address));
 
-    public Section? Government => profile.GovernmentNumbers is { } numbers
-        ? new("Government identifiers", "access",
-            Mask("SSS", numbers.Sss, nameof(numbers.Sss)),
-            Mask("PhilHealth", numbers.PhilHealth, nameof(numbers.PhilHealth)),
-            Mask("Pag-IBIG", numbers.PagIbig, nameof(numbers.PagIbig)),
-            Mask("TIN", numbers.Tin, nameof(numbers.Tin)))
-        : null;
+    public Section Government => new("Government identifiers", "access",
+        Mask("SSS", profile.GovernmentNumbers?.Sss, "SSS"),
+        Mask("PhilHealth", profile.GovernmentNumbers?.PhilHealth, "PhilHealth"),
+        Mask("Pag-IBIG", profile.GovernmentNumbers?.PagIbig, "Pagibig"),
+        Mask("TIN", profile.GovernmentNumbers?.Tin, "TIN"));
 
     public Section Remarks => new("Remarks", "notes",
         new("Remarks", profile.Remarks), new("Description", profile.RemarksDescription));
 
     private static Field Mask(string label, string? value, string key)
     {
-        if (string.IsNullOrWhiteSpace(value)) return new(label, null);
+        if (string.IsNullOrWhiteSpace(value)) return new(label, "••••", key);
         var digits = new string(value.Where(char.IsDigit).ToArray());
         return new(label, digits.Length > 4 ? $"•••• {digits[^4..]}" : "••••", key);
     }
